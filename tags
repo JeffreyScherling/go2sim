@@ -11156,7 +11156,8 @@ FLOAT_RE	.venv/lib/python3.12/site-packages/svg/path/parser.py	/^FLOAT_RE = re.c
 FLOAT_RE	.venv/lib64/python3.12/site-packages/svg/path/parser.py	/^FLOAT_RE = re.compile(rb"^[-+]?\\d*\\.?\\d*(?:[eE][-+]?\\d+)?")$/;"	v
 FLOOD_FILL	.venv/lib/python3.12/site-packages/vhacdx/VHACD.h	/^    FLOOD_FILL, \/\/ This is the default behavior, after the voxelization step it uses a flood f/;"	e	enum:VHACD::FillMode
 FLOOD_FILL	.venv/lib64/python3.12/site-packages/vhacdx/VHACD.h	/^    FLOOD_FILL, \/\/ This is the default behavior, after the voxelization step it uses a flood f/;"	e	enum:VHACD::FillMode
-FLOOR_Z	src/go2sim/__init__.py	/^FLOOR_Z = -3.0$/;"	v
+FLOOR_COLOR	src/go2sim/__init__.py	/^FLOOR_COLOR = (0.961, 0.925, 0.835, 1.0)$/;"	v
+FLOOR_Z	src/go2sim/__init__.py	/^FLOOR_Z = -5.0$/;"	v
 FLOW_FUNCS	.venv/lib/python3.12/site-packages/networkx/algorithms/connectivity/tests/test_kcomponents.py	/^FLOW_FUNCS = ($/;"	v
 FLOW_FUNCS	.venv/lib64/python3.12/site-packages/networkx/algorithms/connectivity/tests/test_kcomponents.py	/^FLOW_FUNCS = ($/;"	v
 FLOYDSTEINBERG	.venv/lib/python3.12/site-packages/PIL/Image.py	/^    FLOYDSTEINBERG = 3  # default$/;"	v	class:Dither
@@ -26883,6 +26884,7 @@ RNG	.venv/lib/python3.12/site-packages/numpy/random/tests/test_smoke.py	/^class 
 RNG	.venv/lib64/python3.12/site-packages/numpy/random/tests/test_smoke.py	/^class RNG:$/;"	c
 RNGData	.venv/lib/python3.12/site-packages/numpy/random/tests/test_smoke.py	/^class RNGData:$/;"	c
 RNGData	.venv/lib64/python3.12/site-packages/numpy/random/tests/test_smoke.py	/^class RNGData:$/;"	c
+ROBOT_COLOR	src/go2sim/__init__.py	/^ROBOT_COLOR = (0.941, 0.733, 0.471, 1.0)$/;"	v
 ROBOT_MASS	src/go2sim/__init__.py	/^ROBOT_MASS = 15.0$/;"	v
 ROCKWELL_ADPCM	.venv/lib/python3.12/site-packages/scipy/io/wavfile.py	/^    ROCKWELL_ADPCM = 0x003B$/;"	v	class:WAVE_FORMAT
 ROCKWELL_ADPCM	.venv/lib64/python3.12/site-packages/scipy/io/wavfile.py	/^    ROCKWELL_ADPCM = 0x003B$/;"	v	class:WAVE_FORMAT

@@ -1,3 +1,4 @@
+
 # Unitree Go2 - MuJoCo Physics + Panda3D Rendering
 
 from pathlib import Path
@@ -7,10 +8,6 @@ import numpy as np
 import mujoco
 
 from yourdfpy import URDF
-
-from direct.showbase.ShowBase import ShowBase
-from direct.showbase.ShowBaseGlobal import globalClock
-from direct.task import Task
 
 from panda3d.core import (
     Geom,
@@ -25,7 +22,15 @@ from panda3d.core import (
     LMatrix4f,
     CardMaker,
     LineSegs,
+    loadPrcFileData,
+    WindowProperties,
 )
+
+loadPrcFileData("", "win-size 1024 768")
+
+from direct.showbase.ShowBase import ShowBase
+from direct.showbase.ShowBaseGlobal import globalClock
+from direct.task import Task
 
 
 # ------------------------------------------------------------
@@ -44,6 +49,13 @@ ROOT_MASS = 0.001
 
 # Bodenhöhe in Metern
 FLOOR_Z = -5.0
+
+# Farben
+# Angenehmes, leicht warmes Weiß
+FLOOR_COLOR = (0.961, 0.925, 0.835, 1.0)
+
+# Einheitliches, dezentes Rot für den gesamten Hund
+ROBOT_COLOR = (0.941, 0.733, 0.471, 1.0)
 
 # Kameraabstand und Blickpunkt
 CAMERA_X = 1.8
@@ -235,7 +247,7 @@ def create_mjcf():
             "type": "plane",
             "pos": f"0 0 {FLOOR_Z}",
             "size": "0 0 0.1",
-            "rgba": "0.95 0.95 0.95 1",
+            "rgba": " ".join(str(v) for v in FLOOR_COLOR),
             "friction": "1.0 0.005 0.0001",
             "condim": "3",
         },
@@ -378,23 +390,8 @@ def create_panda_mesh(mesh, parent, frame, link_name, visual_link):
         "color",
     )
 
-    # Namen der tatsächlichen URDF-Links berücksichtigen
-    part_name = (
-        frame + " " + link_name + " " + str(visual_link)
-    ).lower()
-
-    # Farbzuordnung
-    if "thigh" in part_name:
-
-        color = (0.02, 0.02, 0.02, 1.0)
-
-    elif "trunk" in part_name or "calf" in part_name:
-
-        color = (0.95, 0.95, 0.95, 1.0)
-
-    else:
-
-        color = (0.45, 0.24, 0.10, 1.0)
+    # Einheitliche Farbe für alle Roboterteile
+    color = ROBOT_COLOR
 
     for vertex in mesh.vertices:
 
@@ -460,7 +457,7 @@ class Go2Simulation(ShowBase):
     def __init__(self):
 
         super().__init__()
-
+        
         self.setBackgroundColor(
             0.12, 0.14, 0.18, 1
         )
@@ -662,9 +659,7 @@ class Go2Simulation(ShowBase):
         self.floor.setP(90)
         self.floor.setZ(FLOOR_Z)
 
-        self.floor.setColor(
-            0.95, 0.95, 0.95, 1
-        )
+        self.floor.setColor(*FLOOR_COLOR)
 
         self.floor.setTwoSided(True)
 
@@ -836,3 +831,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
