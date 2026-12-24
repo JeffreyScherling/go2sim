@@ -1,0 +1,23 @@
+[project]
+name = "go2sim"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jeffrey Scherling", email = "jeffrey.scherling@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mujoco>=4.2.0",
+    "panda3d>=1.10.16",
+    "pycollada>=0.9.3",
+    "trimesh>=5.2.6",
+    "yourdfpy>=0.0.60",
+]
+
+[project.scripts]
+go2sim = "go2sim:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"

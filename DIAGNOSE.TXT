@@ -1,0 +1,227 @@
+
+--- URDF-Geometrie-Frames ---
+
+Frame: geometry_0
+Geometrie: geometry_0
+Elternknoten: base_link
+
+Frame: geometry_1
+Geometrie: geometry_1
+Elternknoten: trunk
+
+Frame: geometry_2
+Geometrie: geometry_2
+Elternknoten: trunk
+
+Frame: geometry_3
+Geometrie: geometry_3
+Elternknoten: trunk
+
+Frame: geometry_4
+Geometrie: geometry_4
+Elternknoten: trunk
+
+Frame: geometry_5
+Geometrie: geometry_5
+Elternknoten: trunk
+
+Frame: geometry_6
+Geometrie: geometry_6
+Elternknoten: imu_link
+
+Frame: geometry_7
+Geometrie: geometry_7
+Elternknoten: FR_hip
+
+Frame: geometry_8
+Geometrie: geometry_8
+Elternknoten: FR_hip
+
+Frame: geometry_9
+Geometrie: geometry_9
+Elternknoten: FR_thigh
+
+Frame: geometry_10
+Geometrie: geometry_10
+Elternknoten: FR_thigh
+
+Frame: geometry_11
+Geometrie: geometry_11
+Elternknoten: FR_calf
+
+Frame: geometry_12
+Geometrie: geometry_12
+Elternknoten: FR_calf
+
+Frame: geometry_13
+Geometrie: geometry_13
+Elternknoten: FL_hip
+
+Frame: geometry_14
+Geometrie: geometry_14
+Elternknoten: FL_hip
+
+Frame: geometry_15
+Geometrie: geometry_15
+Elternknoten: FL_thigh
+
+Frame: geometry_16
+Geometrie: geometry_16
+Elternknoten: FL_thigh
+
+Frame: geometry_17
+Geometrie: geometry_17
+Elternknoten: FL_calf
+
+Frame: geometry_18
+Geometrie: geometry_18
+Elternknoten: FL_calf
+
+Frame: geometry_19
+Geometrie: geometry_19
+Elternknoten: RR_hip
+
+Frame: geometry_20
+Geometrie: geometry_20
+Elternknoten: RR_hip
+
+Frame: geometry_21
+Geometrie: geometry_21
+Elternknoten: RR_thigh
+
+Frame: geometry_22
+Geometrie: geometry_22
+Elternknoten: RR_thigh
+
+Frame: geometry_23
+Geometrie: geometry_23
+Elternknoten: RR_calf
+
+Frame: geometry_24
+Geometrie: geometry_24
+Elternknoten: RR_calf
+
+Frame: geometry_25
+Geometrie: geometry_25
+Elternknoten: RL_hip
+
+Frame: geometry_26
+Geometrie: geometry_26
+Elternknoten: RL_hip
+
+Frame: geometry_27
+Geometrie: geometry_27
+Elternknoten: RL_thigh
+
+Frame: geometry_28
+Geometrie: geometry_28
+Elternknoten: RL_thigh
+
+Frame: geometry_29
+Geometrie: geometry_29
+Elternknoten: RL_calf
+
+Frame: geometry_30
+Geometrie: geometry_30
+Elternknoten: RL_calf
+
+Frame: geometry_31
+Geometrie: geometry_31
+Elternknoten: computer_dock_link
+
+Frame: geometry_32
+Geometrie: geometry_32
+Elternknoten: computer_dock_link
+
+Frame: geometry_33
+Geometrie: geometry_33
+Elternknoten: computer_dock_link
+
+Frame: geometry_34
+Geometrie: geometry_34
+Elternknoten: computer_dock_link
+
+Frame: geometry_35
+Geometrie: geometry_35
+Elternknoten: computer_dock_link
+
+Frame: geometry_36
+Geometrie: geometry_36
+Elternknoten: FR_foot
+
+Frame: geometry_37
+Geometrie: geometry_37
+Elternknoten: FL_foot
+
+Frame: geometry_38
+Geometrie: geometry_38
+Elternknoten: RR_foot
+
+Frame: geometry_39
+Geometrie: geometry_39
+Elternknoten: RL_foot
+
+--- Vollständiger Elternbaum ---
+trunk -> base_link
+imu_link -> trunk
+camera_link -> base_link
+lidar_link -> base_link
+FR_hip -> trunk
+FR_thigh -> FR_hip
+FR_calf -> FR_thigh
+FL_hip -> trunk
+FL_thigh -> FL_hip
+FL_calf -> FL_thigh
+RR_hip -> trunk
+RR_thigh -> RR_hip
+RR_calf -> RR_thigh
+RL_hip -> trunk
+RL_thigh -> RL_hip
+RL_calf -> RL_thigh
+computer_dock_link -> base_link
+FR_foot -> FR_calf
+FL_foot -> FL_calf
+RR_foot -> RR_calf
+RL_foot -> RL_calf
+utlidar_lidar -> base_link
+utlidar_lidar_webserver -> base_link
+geometry_0 -> base_link
+geometry_1 -> trunk
+geometry_2 -> trunk
+geometry_3 -> trunk
+geometry_4 -> trunk
+geometry_5 -> trunk
+geometry_6 -> imu_link
+geometry_7 -> FR_hip
+geometry_8 -> FR_hip
+geometry_9 -> FR_thigh
+geometry_10 -> FR_thigh
+geometry_11 -> FR_calf
+geometry_12 -> FR_calf
+geometry_13 -> FL_hip
+geometry_14 -> FL_hip
+geometry_15 -> FL_thigh
+geometry_16 -> FL_thigh
+geometry_17 -> FL_calf
+geometry_18 -> FL_calf
+geometry_19 -> RR_hip
+geometry_20 -> RR_hip
+geometry_21 -> RR_thigh
+geometry_22 -> RR_thigh
+geometry_23 -> RR_calf
+geometry_24 -> RR_calf
+geometry_25 -> RL_hip
+geometry_26 -> RL_hip
+geometry_27 -> RL_thigh
+geometry_28 -> RL_thigh
+geometry_29 -> RL_calf
+geometry_30 -> RL_calf
+geometry_31 -> computer_dock_link
+geometry_32 -> computer_dock_link
+geometry_33 -> computer_dock_link
+geometry_34 -> computer_dock_link
+geometry_35 -> computer_dock_link
+geometry_36 -> FR_foot
+geometry_37 -> FL_foot
+geometry_38 -> RR_foot
+geometry_39 -> RL_foot
