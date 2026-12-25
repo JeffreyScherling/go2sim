@@ -9,14 +9,18 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "mujoco>=4.2.0",
+    "numpy>=2.5.5",
     "panda3d>=1.10.16",
+    "pin>=4.1.0",
     "pycollada>=0.9.3",
+    "ssqp>=0.3",
     "trimesh>=5.2.6",
     "yourdfpy>=0.0.60",
 ]
 
 [project.scripts]
 go2sim = "go2sim:main"
+go2jump = "go2sim.generate_jump:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
