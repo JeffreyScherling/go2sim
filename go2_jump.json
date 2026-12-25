@@ -42,7 +42,7 @@
         }
     },
     "convergence": {
-        "runtime_ms": 498.751,
+        "runtime_ms": 503.101,
         "iterations": 8,
         "trajectory_cost": 0.9247770361750811,
         "trajectory_stage_gap": 0.05355437892866085,
@@ -50,8 +50,8 @@
         "iteration_data": [
             {
                 "qp_iterations": 50,
-                "qp_runtime_us": 177158.0,
-                "iter_duration_us": 186347.0,
+                "qp_runtime_us": 182053.0,
+                "iter_duration_us": 191304.0,
                 "step_size": 0.5,
                 "norm_dx": 0.05206479729906152,
                 "norm_du": 0.00020784982842846444,
@@ -521,8 +521,8 @@
             },
             {
                 "qp_iterations": 9,
-                "qp_runtime_us": 31885.0,
-                "iter_duration_us": 40425.0,
+                "qp_runtime_us": 30143.0,
+                "iter_duration_us": 38703.0,
                 "step_size": 1.0,
                 "norm_dx": 0.1097663659293138,
                 "norm_du": 3.087156051388163e-05,
@@ -992,8 +992,8 @@
             },
             {
                 "qp_iterations": 11,
-                "qp_runtime_us": 35613.0,
-                "iter_duration_us": 44127.0,
+                "qp_runtime_us": 36377.0,
+                "iter_duration_us": 45546.0,
                 "step_size": 1.0,
                 "norm_dx": 0.016403318149173007,
                 "norm_du": 1.7165877518453256e-05,
@@ -1463,8 +1463,8 @@
             },
             {
                 "qp_iterations": 8,
-                "qp_runtime_us": 28292.0,
-                "iter_duration_us": 37354.0,
+                "qp_runtime_us": 27298.0,
+                "iter_duration_us": 35938.0,
                 "step_size": 1.0,
                 "norm_dx": 0.015222675456721582,
                 "norm_du": 1.935408905876235e-05,
@@ -1934,8 +1934,8 @@
             },
             {
                 "qp_iterations": 7,
-                "qp_runtime_us": 23922.0,
-                "iter_duration_us": 32428.0,
+                "qp_runtime_us": 23581.0,
+                "iter_duration_us": 32124.0,
                 "step_size": 1.0,
                 "norm_dx": 0.01352787795773974,
                 "norm_du": 2.219866903256151e-05,
@@ -2405,8 +2405,8 @@
             },
             {
                 "qp_iterations": 9,
-                "qp_runtime_us": 29154.0,
-                "iter_duration_us": 37722.0,
+                "qp_runtime_us": 30070.0,
+                "iter_duration_us": 38630.0,
                 "step_size": 1.0,
                 "norm_dx": 0.03276275047816701,
                 "norm_du": 3.15667936966637e-05,
@@ -2876,8 +2876,8 @@
             },
             {
                 "qp_iterations": 7,
-                "qp_runtime_us": 23206.0,
-                "iter_duration_us": 32960.0,
+                "qp_runtime_us": 23502.0,
+                "iter_duration_us": 33329.0,
                 "step_size": 0.25,
                 "norm_dx": 0.01811387108376411,
                 "norm_du": 1.901211674372407e-05,
@@ -3347,8 +3347,8 @@
             },
             {
                 "qp_iterations": 7,
-                "qp_runtime_us": 25382.0,
-                "iter_duration_us": 35002.0,
+                "qp_runtime_us": 23516.0,
+                "iter_duration_us": 32688.0,
                 "step_size": 0.5,
                 "norm_dx": 0.03655953684233504,
                 "norm_du": 1.9468065460876856e-05,
@@ -3818,8 +3818,8 @@
             },
             {
                 "qp_iterations": 9,
-                "qp_runtime_us": 30009.0,
-                "iter_duration_us": 35859.0,
+                "qp_runtime_us": 31654.0,
+                "iter_duration_us": 37581.0,
                 "step_size": 1.0,
                 "norm_dx": 0.009766726084878274,
                 "norm_du": 7.425871828856095e-06,
