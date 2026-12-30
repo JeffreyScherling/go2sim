@@ -1,5 +1,5 @@
 # Status
-2026_12_30 c7e2584
+2026_12_30 84408f8
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -8,8 +8,8 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.93 m/s.
-- The gallop did not fall in 200 runs of 12 s with random motion at the start (100 of them with a side
+- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.80 m/s.
+- The gallop did not fall in 100 runs of 12 s with random motion at the start (half of them with a side
   push of 100 N for 0.1 s), nor in 100 changes to standing, turning, jumping or lying down.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
@@ -37,6 +37,8 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   more weight. Moving it further forward kept the rear paws from reaching under the body.
 - The robot is graphite with subtle pink glowing lines on a gray reflecting floor in a lit room (since 2026-12-31); it
   replaced the Dalmatian coat and the lawn.
+- The rubber of the paws is about 1.8 times stiffer than the MuJoCo default (since 2026-12-31): it sinks
+  in up to 22 mm instead of 28 mm in the gallop, which costs about 8 % speed.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
   and the trot is faster.
 

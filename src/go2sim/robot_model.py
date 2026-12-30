@@ -22,6 +22,12 @@ TRUNK_MASS = 6.824
 FLOOR_Z = -0.318
 
 RUBBER_FRICTION = "1.16 0.005 0.0001"
+
+# Haerte des Gummis an den Pfoten (MuJoCo solref: Zeitkonstante
+# in s, Daempfung). Kleiner ist haerter, MuJoCo-Standard ist
+# 0.02. Haerter macht den Galopp langsamer, bei 0.007 stuerzt er.
+RUBBER_SOLREF = "0.015 1"
+
 COM_FORWARD_SHIFT = 0.0
 
 CAMERA_X = 1.8
@@ -492,6 +498,9 @@ def create_mjcf():
         for geom in body.iter("geom"):
             if geom.get("type", "sphere") == "sphere":
                 geom.set("friction", RUBBER_FRICTION)
+                geom.set("solref", RUBBER_SOLREF)
+                # Sonst mittelt MuJoCo mit den Werten des Bodens.
+                geom.set("priority", "1")
                 foot_count += 1
 
     if foot_count != 4:
