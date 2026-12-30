@@ -8,8 +8,8 @@ Trajektory is a good starting point.
 
 ## ⚠️ WARNING AND DISCLAIMER
 
-> **This software is still under development.** There are no automated tests, and the simulated
-> motions have not been compared with a real robot.
+> **This software is still under development.** Automated tests only cover the simulation without a
+> window, and the simulated motions have not been compared with a real robot.
 >
 > **Use at your own risk.** The software is provided "as is", without warranty of any kind. To
 > the extent permitted by applicable law, the author is not liable for any damage arising from
@@ -38,10 +38,7 @@ URDF → yourdfpy → trimesh → Panda3D
 ./run.bash
 uv run go2sim
 
-## Other commands
-l=lay down
-u=stan up
-c=hold camera
+All commands, keys and options are listed in [COMMANDS.md](COMMANDS.md).
 
 # Installation
 ```bash
@@ -69,18 +66,9 @@ go2sim v0.1.0
 ```
 
 # Current State
-- Gelenkbewegungen über Sinusfunktionen.
-- Vorwärtsbewegung über eine konstante Geschwindigkeit.
-- Kamerabewegung abhängig von der Roboterposition.
-- Darstellung der URDF-Meshes.
-
-# Future State
-- Schwerkraft und Trägheit
-- Bodenkontakt und Reibung
-- Kollisionserkennung
-- Kräfte und Drehmomente
-- Dynamische Stabilisierung des Roboters
-- Physikalisch berechnete Gangbewegung
+MuJoCo computes gravity, ground contact, friction and joint torques; the robot can walk, trot, gallop,
+jump, lie down and stand up. What works, what is open and the known limitations are listed in
+[STATUS.md](STATUS.md).
 
 # Possibilities
 - MuJoCo	Robotik, Gelenkdynamik, Bodenkontakt, Sensoren
@@ -130,21 +118,7 @@ Wichtig für die Kameraneigung:
 - CAMERA_TARGET_Z verringern → Blickpunkt wandert nach unten.
 
 # Structure
-src/
-└── go2sim
-    ├── controller.py
-    ├── gait.py
-    ├── __init__.py
-    ├── __pycache__
-    │   ├── controller.cpython-312.pyc
-    │   ├── gait.cpython-312.pyc
-    │   ├── __init__.cpython-312.pyc
-    │   ├── renderer.cpython-312.pyc
-    │   ├── robot_model.cpython-312.pyc
-    │   └── ui.cpython-312.pyc
-    ├── renderer.py
-    ├── robot_model.py
-    └── ui.py
+The architecture is described in [CLAUDE.md](CLAUDE.md).
 
 # SSQP
 git clone --recurse-submodules https://github.com/upatras-lar/ssqp ssqp   
