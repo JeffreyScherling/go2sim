@@ -1,0 +1,64 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Simulation of the Unitree Go2 robot dog: MuJoCo computes the physics, Panda3D renders it.
+All commands, keys and default values are in `COMMANDS.md`.
+
+## Current Status
+
+@STATUS.md
+
+Update `STATUS.md` in the same commit when something important changes.
+
+## Architecture
+
+- **The robot model is not in Git.** `go2_description/` is third-party, marked as proprietary and
+  ignored by Git; `README.md` explains the download. Never commit it or files derived from it.
+- **One object, four sources.** `Go2Simulation` (`controller.py`) inherits from `ShowBase`,
+  `GaitMixin` (`gait.py`), `UIMixin` (`ui.py`) and `RendererMixin` (`renderer.py`). The mixins have
+  no state of their own: every attribute they use is created in `Go2Simulation.__init__`, except
+  a few jump attributes set in `start_jump`/`update_jump`. `UIMixin` also contains the jump, lie
+  and stand-up motions, not only the user interface.
+- **Parameters** (paths, poses, gains, gait timing) are constants in `robot_model.py` and reach the
+  other modules through `from .robot_model import *`.
+- **Two models of the same robot.** `create_mjcf()` rebuilds `go2_mjcf.xml` from
+  `go2_flat_base.urdf` at every start (trunk, free joint, ground, actuators, scaled masses), so
+  never edit the MJCF by hand. `yourdfpy` loads the URDF meshes separately; each mesh is attached
+  to a MuJoCo body with a fixed offset computed at start.
+
+### Simulation step
+
+`animate()` runs `simulation_step()` at a fixed 2 ms, independent of the frame rate. Order:
+
+1. `update_balance()` computes roll, pitch and height corrections.
+2. `update_control()` selects jump, lie, stand-up or gait and writes joint targets to `data.ctrl`.
+3. `update_contact_force_distribution()` adds small offsets that equalize the foot forces.
+4. `mj_step()`, then `measure_foot_forces()` for the next step.
+
+`nominal_ctrl` holds the targets *without* the offsets from step 3. Use it, not `data.ctrl`, as the
+start pose of a new motion; otherwise the offsets accumulate.
+
+### Things that are easy to break
+
+- Actuators are position servos (`tau = kp*(ctrl - q) - kv*qdot`). The walk and the jump change
+  `actuator_gainprm`/`actuator_biasprm` at runtime; restore them from `default_gain`/`default_bias`.
+- `update_body_centering()` pushes the trunk with an external force (`xfrc_applied`) while standing,
+  trotting and galloping. The walk runs without it (`WALK_SUPPORT`). Clear it when a motion
+  bypasses the gait code.
+- The gallop is a bound that only runs straight ahead; backward and turning fall back to the trot.
+- Legs are named FL, FR, RL, RR in the code; the display shows the rear legs as HL and HR.
+
+### Jump
+
+`generate_jump.py` (SSQP optimizer, independent of the simulation) writes `go2_jump.json`.
+`_load_jump_trajectory()` derives feedforward torques by inverse dynamics and mirrors left and
+right. `update_jump()` tracks the trajectory until touchdown is detected, then blends into the stand.
+The joint order in the JSON must match `JUMP_JOINT_ORDER`.
+
+## Checking Changes
+
+There is no automated test suite; `test_mujoco.py` is a script. To check behavior without a window,
+call `loadPrcFileData("", "window-type none")` before creating `Go2Simulation`, then call
+`simulation_step(0.002)` in a loop. Creating the object rewrites `go2_mjcf.xml`, so do not run several
+instances in the same project folder at once.

@@ -6,6 +6,18 @@ Trajektory is a good starting point.
 - DAE-Meshes: Liefern die Geometrie der einzelnen Bauteile.
 - Panda3D: Übernimmt die 3D-Darstellung und Animation.
 
+## ⚠️ WARNING AND DISCLAIMER
+
+> **This software is still under development.** There are no automated tests, and the simulated
+> motions have not been compared with a real robot.
+>
+> **Use at your own risk.** The software is provided "as is", without warranty of any kind. To
+> the extent permitted by applicable law, the author is not liable for any damage arising from
+> its use, including damage to devices, other property, data or persons. See also sections 15
+> and 16 of the [LICENSE](LICENSE).
+>
+> Do not transfer trajectories or parameters from this simulation to a real robot unchecked.
+
 # Getting started
 The robot model is not part of this repository. Before the first start, download
 [go2_description.zip](https://www.docs.mybotshop.de/downloads/go2_description.zip) (24 MB, from the

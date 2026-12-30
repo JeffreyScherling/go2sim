@@ -1,0 +1,41 @@
+# Commands
+
+## Start
+
+| Command | Effect | Default |
+|---|---|---|
+| `./run.bash` | Clears the terminal, generates a jump trajectory and starts the simulation. Overwrites `go2_jump.json` | jump distance 0.3 m |
+| `uv run go2sim` | Starts the simulation with the existing `go2_jump.json` | – |
+| `uv run go2jump` | Generates the jump trajectory | see below |
+
+## Options of `go2jump`
+
+| Option | Effect | Default |
+|---|---|---|
+| `--distance` | Jump distance in m | `0.25` |
+| `--start-step` | Step (10 ms each) at which the robot leaves the ground | `60` |
+| `--end-step` | Step at which the robot lands | `90` |
+| `-o`, `--output` | Output file | `go2_jump.json` in the project folder |
+| `-q`, `--qp-solver` | QP solver: `admm`, `hpipm` or `piqp` | `hpipm` |
+
+## Keys in the simulation
+
+| Key | Effect | Default |
+|---|---|---|
+| `W` / `S` | Move forward / backward while held; in Jump mode `W` jumps and `S` does nothing | – |
+| `A` / `D` | Turn left / right while held; no effect in Jump mode | – |
+| `F2` | Next movement mode: Schritt → Trab → Galopp → Jump | Schritt |
+| `L` | Lie down | – |
+| `U` | Stand up | – |
+| `C` | Camera follows the robot or stays in place | follows |
+| Mouse wheel | Zoom | – |
+| Left mouse button + drag | Rotate the camera | – |
+| Right mouse button + drag | Pan the camera | – |
+
+## Development
+
+| Command | Effect | Default |
+|---|---|---|
+| `uv run python test_mujoco.py` | Converts the URDF and loads it in MuJoCo. Overwrites `go2_mjcf.xml` with a version without actuators; the next `go2sim` start restores it | – |
+| `./get_code.bash` | Collects the simulation source files (without `generate_jump.py`) in `go2sim_sum.txt` and copies them to the clipboard (needs `xclip`) | – |
+| `uv build` | Builds the package | output in `dist/` |
