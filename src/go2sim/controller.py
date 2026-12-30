@@ -1056,6 +1056,7 @@ class Go2Simulation(
     def simulation_step(self, sim_dt):
         if (
             not self.balance_initialized
+            and not self.jump_active
             and not self.lie_active
             and not self.lie_finished
             and not self.stand_up_active

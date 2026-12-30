@@ -1,5 +1,5 @@
 # Status
-2026_12_25 afda20b
+2026_12_25 e5ea2bf
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -13,8 +13,6 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 
 ## Open
 
-- A jump within the first second after the start or after standing up initializes the balance
-  during the jump. The target height is then wrong (measured 0.371 m instead of 0.295 m).
 - The jump trajectory is not fully converged: constraint violation 0.130 at 0.3 m and 0.053 at
   0.25 m, tolerance 0.01. The solver still reports success; the simulation prints a warning.
 - The robot jumps about 0.40 m with the 0.3 m trajectory and 0.36 m with the 0.25 m one.

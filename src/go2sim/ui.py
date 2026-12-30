@@ -34,6 +34,9 @@ class UIMixin:
         self.jump_air_time = 0.0
         self.jump_landed_at = None
 
+        # Balance-Sollwerte erst nach dem Sprung im Stand messen.
+        self.balance_time = 0.0
+
         for key in self.keys:
             self.keys[key] = False
 
