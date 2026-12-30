@@ -26,6 +26,9 @@ Update `STATUS.md` in the same commit when something important changes.
   `go2_flat_base.urdf` at every start (trunk, free joint, ground, actuators, scaled masses), so
   never edit the MJCF by hand. `yourdfpy` loads the URDF meshes separately; each mesh is attached
   to a MuJoCo body with a fixed offset computed at start.
+- **The look is made of shaders** (`renderer.py`), without textures or Panda3D lights. All colors are
+  constants at the top. `ROBOT_SHADER` draws the glowing lines from the local mesh coordinates of each
+  body part (`GLOW_PARTS`); the reflection is a second, mirrored instance of `robot_root`.
 
 ### Simulation step
 

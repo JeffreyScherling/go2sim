@@ -3,13 +3,7 @@ import numpy as np
 import mujoco
 import math
 
-from panda3d.core import (
-    AmbientLight,
-    DirectionalLight,
-    Vec4,
-    CardMaker,
-    loadPrcFileData,
-)
+from panda3d.core import AntialiasAttrib, loadPrcFileData
 
 from direct.gui.OnscreenText import OnscreenText
 from direct.showbase.ShowBase import ShowBase
@@ -20,7 +14,10 @@ from yourdfpy import URDF
 
 from .robot_model import *
 from .renderer import (
-    GRASS_SHADER,
+    BACKGROUND_COLOR,
+    NEON_YELLOW,
+    TEXT_COLOR,
+    create_floor,
     create_panda_mesh,
     mujoco_body_matrix,
 )
@@ -29,6 +26,7 @@ from .ui import UIMixin
 from .renderer import RendererMixin
 
 loadPrcFileData("", "win-size 1024 768")
+loadPrcFileData("", "framebuffer-multisample 1\nmultisamples 4")
 
 
 class Go2Simulation(
@@ -41,7 +39,7 @@ class Go2Simulation(
     def __init__(self):
         super().__init__()
 
-        self.setBackgroundColor(0.12, 0.14, 0.18, 1)
+        self.setBackgroundColor(*BACKGROUND_COLOR, 1)
         self.disableMouse()
 
         create_mjcf()
@@ -90,7 +88,11 @@ class Go2Simulation(
                 frame,
             )
 
-            node = create_panda_mesh(mesh, self.robot_root)
+            node = create_panda_mesh(
+                mesh,
+                self.robot_root,
+                self.model.body(body_id).name,
+            )
 
             body_transform = mujoco_body_matrix(self.data, body_id)
             mesh_offset = (
@@ -242,7 +244,7 @@ class Go2Simulation(
                 text="",
                 pos=(JOINT_FORCE_COLUMN_POSITIONS[leg], 0.88),
                 scale=0.028,
-                fg=(1.0, 1.0, 1.0, 1.0),
+                fg=TEXT_COLOR,
                 align=0,
                 mayChange=True,
                 wordwrap=22,
@@ -354,32 +356,13 @@ class Go2Simulation(
 
         mujoco.mj_forward(self.model, self.data)
 
-        ambient = AmbientLight("ambient")
-        ambient.setColor(Vec4(0.55, 0.55, 0.55, 1))
+        self.render.setAntialias(AntialiasAttrib.MMultisample)
 
-        ambient_node = self.render.attachNewNode(ambient)
-        self.render.setLight(ambient_node)
-
-        directional = DirectionalLight("directional")
-        directional.setColor(Vec4(0.9, 0.9, 0.9, 1))
-
-        directional_node = self.render.attachNewNode(directional)
-        directional_node.setHpr(45, -45, 0)
-
-        self.render.setLight(directional_node)
-
-        floor_maker = CardMaker("floor")
-        floor_maker.setFrame(-50, 50, -50, 50)
-
-        self.floor = self.render.attachNewNode(
-            floor_maker.generate()
+        self.floor = create_floor(
+            self.render,
+            self.robot_root,
+            FLOOR_Z,
         )
-
-        self.floor.setP(90)
-        self.floor.setZ(FLOOR_Z)
-        self.floor.setColor(1.0, 1.0, 1.0, 1.0)
-        self.floor.setTwoSided(True)
-        self.floor.setShader(GRASS_SHADER)
 
         self.camera_distance = math.sqrt(
             CAMERA_X ** 2 + CAMERA_Y ** 2 + CAMERA_Z ** 2
@@ -399,6 +382,10 @@ class Go2Simulation(
         )
 
         self.camera_min_distance = 0.5
+
+        # Sonst schneidet die Kamera nahe Teile des Hundes ab.
+        if self.camLens is not None:
+            self.camLens.setNear(0.05)
         self.camera_max_distance = 20.0
 
         self.last_mouse_x = None
@@ -425,7 +412,7 @@ class Go2Simulation(
             text="BEWEGUNGSART: SCHRITT  |  F2: WECHSELN",
             pos=(0.0, 0.96),
             scale=0.045,
-            fg=(1.0, 1.0, 1.0, 1.0),
+            fg=(*NEON_YELLOW, 1.0),
             align=2,
             mayChange=True,
         )
