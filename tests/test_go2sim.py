@@ -131,11 +131,16 @@ def test_gait_turns(standing, gait, key, sign):
 
 
 @needs_model
-def test_walk_gets_no_external_force(standing):
-    standing.sim.set_key("forward", True)
-    standing.run(1)
+@pytest.mark.parametrize("gait", ["Schritt", "Trab", "Galopp"])
+def test_no_external_force(standing, gait):
+    sim = standing.sim
+    standing.mode(gait)
+    sim.set_key("forward", True)
 
-    assert not standing.sim.data.xfrc_applied.any()
+    for _ in range(10):
+        standing.run(0.1)
+        assert not sim.data.xfrc_applied.any()
+        assert not sim.data.qfrc_applied.any()
 
 
 @needs_model

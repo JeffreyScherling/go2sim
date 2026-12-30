@@ -586,23 +586,6 @@ class GaitMixin:
             - float(self.keys["left"])
         )
 
-        if forward > 0.01 and abs(turn) < 0.01:
-            target_shift = FORWARD_WEIGHT_SHIFT
-        else:
-            target_shift = 0.0
-
-        shift_difference = (
-            target_shift - self.forward_weight_shift
-        )
-
-        max_shift_change = FORWARD_SHIFT_SPEED * dt
-
-        self.forward_weight_shift += clamp(
-            shift_difference,
-            -max_shift_change,
-            max_shift_change,
-        )
-
         # ----------------------------------------------------
         # Standard-Sollwerte für alle zwölf Gelenke
         # ----------------------------------------------------
@@ -922,11 +905,3 @@ class GaitMixin:
             foot_corrections,
             rear_hip_corrections,
         )
-
-        if step_walking and not WALK_SUPPORT:
-            self.data.xfrc_applied[
-                self.trunk_body_id
-            ] = 0.0
-
-        else:
-            self.update_body_centering()

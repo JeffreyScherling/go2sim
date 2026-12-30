@@ -122,23 +122,6 @@ MAX_FOOT_JOINT_CORRECTION = 0.12
 
 
 # ------------------------------------------------------------
-# Horizontale Rumpfzentrierung
-# ------------------------------------------------------------
-
-CENTER_KP = 220.0
-CENTER_KD = 35.0
-MAX_CENTER_FORCE = 100.0
-
-
-# ------------------------------------------------------------
-# Dynamische Gewichtsverlagerung
-# ------------------------------------------------------------
-
-FORWARD_WEIGHT_SHIFT = 0.0
-FORWARD_SHIFT_SPEED = 0.08
-
-
-# ------------------------------------------------------------
 # Fußkraftmessung
 # ------------------------------------------------------------
 
@@ -188,7 +171,6 @@ WALK_X0 = -0.038
 WALK_SWAY_X = 0.003
 WALK_SWAY_Y = 0.032
 WALK_SWAY_LEAD = 0.198
-WALK_SUPPORT = False
 WALK_KP = 80.0
 WALK_HEADING_KP = 1.5
 

@@ -43,9 +43,8 @@ start pose of a new motion; otherwise the offsets accumulate.
 
 - Actuators are position servos (`tau = kp*(ctrl - q) - kv*qdot`). The walk and the jump change
   `actuator_gainprm`/`actuator_biasprm` at runtime; restore them from `default_gain`/`default_bias`.
-- `update_body_centering()` pushes the trunk with an external force (`xfrc_applied`) while standing,
-  trotting and galloping. The walk runs without it (`WALK_SUPPORT`). Clear it when a motion
-  bypasses the gait code.
+- All motions are purely physical: never support the robot with external forces (`xfrc_applied`,
+  `qfrc_applied`). A test checks this.
 - The gallop is a bound that only runs straight ahead; backward and turning fall back to the trot.
 - Legs are named FL, FR, RL, RR in the code; the display shows the rear legs as HL and HR.
 

@@ -248,19 +248,6 @@ class Go2Simulation(
                 wordwrap=22,
             )
 
-        root_joint_id = mujoco.mj_name2id(
-            self.model,
-            mujoco.mjtObj.mjOBJ_JOINT,
-            "root_freejoint",
-        )
-
-        if root_joint_id < 0:
-            raise RuntimeError("Root-Freejoint nicht gefunden.")
-
-        self.root_dof_address = int(
-            self.model.jnt_dofadr[root_joint_id]
-        )
-
         self.actuator_ids = {}
 
         for leg in FOOT_LEGS:
@@ -444,8 +431,6 @@ class Go2Simulation(
 
         self.default_gain = self.model.actuator_gainprm.copy()
         self.default_bias = self.model.actuator_biasprm.copy()
-
-        self.forward_weight_shift = 0.0
 
         self.accept("w", self.set_key, ["forward", True])
         self.accept("w-up", self.set_key, ["forward", False])
@@ -1000,61 +985,6 @@ class Go2Simulation(
         self.balance_roll_correction = roll_output
         self.balance_pitch_correction = pitch_output
         self.balance_height_correction = height_output
-
-    # --------------------------------------------------------
-    # Rumpf horizontal zwischen den vier Pfoten zentrieren
-    # --------------------------------------------------------
-
-    def update_body_centering(self):
-        foot_positions = np.array([
-            self.foot_position(leg)
-            for leg in FOOT_LEGS
-        ])
-
-        foot_center = np.mean(
-            foot_positions[:, :2],
-            axis=0,
-        )
-
-        trunk_position = self.data.xpos[
-            self.trunk_body_id
-        ][:2]
-
-        target_position = foot_center.copy()
-
-        target_position += (
-            self.get_trunk_yaw_rotation()[:, 0]
-            * self.forward_weight_shift
-        )
-
-        position_error = target_position - trunk_position
-
-        root_velocity = self.data.qvel[
-            self.root_dof_address:
-            self.root_dof_address + 2
-        ]
-
-        force = (
-            CENTER_KP * position_error
-            - CENTER_KD * root_velocity
-        )
-
-        force_length = np.linalg.norm(force)
-
-        if force_length > MAX_CENTER_FORCE:
-            force *= MAX_CENTER_FORCE / force_length
-
-        self.data.xfrc_applied[
-            self.trunk_body_id
-        ] = 0.0
-
-        self.data.xfrc_applied[
-            self.trunk_body_id, 0
-        ] = force[0]
-
-        self.data.xfrc_applied[
-            self.trunk_body_id, 1
-        ] = force[1]
 
     # --------------------------------------------------------
     # Ein Simulationsschritt

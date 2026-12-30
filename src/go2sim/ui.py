@@ -50,9 +50,6 @@ class UIMixin:
             self.model.actuator_biasprm[actuator_id, 1] = -JUMP_KP
             self.model.actuator_biasprm[actuator_id, 2] = -JUMP_KP / 20.0
 
-        self.data.xfrc_applied[self.trunk_body_id] = 0.0
-        self.data.qfrc_applied[:] = 0.0
-
         print("\nGo2 faehrt in die Startpose und springt.")
 
     # --------------------------------------------------------
@@ -375,7 +372,6 @@ class UIMixin:
         self.balance_height_correction = 0.0
 
         self.set_leg_stiffness(None)
-        self.data.xfrc_applied[self.trunk_body_id] = 0.0
 
         print("Go2 legt sich hin.")
 
@@ -538,7 +534,6 @@ class UIMixin:
 
             self.rear_hip_reference_initialized = False
             self.foot_reference_x = {}
-            self.forward_weight_shift = 0.0
 
             print("Go2 steht.")
 

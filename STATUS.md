@@ -1,5 +1,5 @@
 # Status
-2026_12_25 3e55129
+2026_12_25 ebbfa8a
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -8,8 +8,8 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.27 m/s, gallop 0.25 m/s.
-- Jump distance matches the plan: 0.29 m for 0.3 m, 0.26 m for 0.25 m.
+- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.26 m/s.
+- Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
 - The simulation step without rendering runs about 13 times faster than real time.
 
@@ -27,14 +27,13 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
   `go2_description/package.xml` says "Proprietary" (MYBOTSHOP). All earlier commit hashes changed,
   so older clones must be cloned again.
 - The gallop only runs straight ahead; the trot handles backward and turning.
-- The walk runs without the external support force on the trunk.
+- No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
+  and the trot is faster.
 
 ## Known Limitations
 
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
-- Standing, trot and gallop are supported by an external horizontal force on the trunk
-  (at most 100 N), so they are not purely physical.
-- Jumps beyond the default range miss the planned distance: 0.15 m for 0.1 m, 0.35 m for 0.4 m,
-  0.41 m for 0.5 m.
+- Jumps beyond the default range miss the planned distance: 0.14 m for 0.1 m, 0.34 m for 0.4 m,
+  0.40 m for 0.5 m.
 - Paths are relative to the source folder, so the program only runs from the project, not as an
   installed wheel.
