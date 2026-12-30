@@ -416,6 +416,10 @@ class Go2Simulation(
 
         self.gait_phase = 0.0
         self.gait_mode = "Schritt"
+        self.galloping = False
+        self.gallop_braking = False
+        self.stand_time = 0.0
+        self.pending_motion = None
 
         self.gait_text = OnscreenText(
             text="BEWEGUNGSART: SCHRITT  |  F2: WECHSELN",

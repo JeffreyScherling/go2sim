@@ -17,6 +17,22 @@ class UIMixin:
     ]
 
     # --------------------------------------------------------
+    # Nach dem Galopp erst bremsen, dann die Bewegung starten
+    # --------------------------------------------------------
+
+    def _brake_gallop_before(self, motion):
+        if not (self.galloping or self.gallop_braking):
+            self.stand_time = 0.0
+            return False
+
+        self.pending_motion = motion
+
+        for key in self.keys:
+            self.keys[key] = False
+
+        return True
+
+    # --------------------------------------------------------
     # Sprung vorbereiten
     # --------------------------------------------------------
 
@@ -27,6 +43,9 @@ class UIMixin:
             or self.lie_finished
             or self.stand_up_active
         ):
+            return
+
+        if self._brake_gallop_before(self.start_jump):
             return
 
         self.jump_active = True
@@ -347,6 +366,9 @@ class UIMixin:
             or self.stand_up_active
             or self.jump_active
         ):
+            return
+
+        if self._brake_gallop_before(self.start_lie):
             return
 
         self.lie_active = True

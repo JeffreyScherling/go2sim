@@ -24,7 +24,7 @@
 |---|---|---|
 | `W` / `S` | Move forward / backward while held; in Jump mode `W` jumps and `S` does nothing | – |
 | `A` / `D` | Turn left / right while held; no effect in Jump mode | – |
-| `F2` | Next movement mode: Schritt → Trab → Galopp → Jump | Schritt |
+| `F2` | Next movement mode: Schritt → Trab → Galopp → Jump. The robot stands still for 0.5 s before and after a gallop | Schritt |
 | `L` | Lie down | – |
 | `U` | Stand up | – |
 | `C` | Camera follows the robot or stays in place | follows |

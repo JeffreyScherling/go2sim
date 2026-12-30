@@ -188,16 +188,23 @@ WALK_ORDER = {
 
 # Symmetrischer Galopp (Bound): beide Hinter- und beide
 # Vorderbeine bewegen sich jeweils gemeinsam.
-GALLOP_SPEED = 11.0
-GALLOP_STEP_X = 0.115
-GALLOP_STEP_Z = 0.085
-GALLOP_X0 = 0.0
+# Die Werte sind aufeinander abgestimmt; schon kleine
+# Aenderungen koennen zum Sturz fuehren.
+GALLOP_SPEED = 20.3
+GALLOP_STEP_X = 0.15
+GALLOP_STEP_Z = 0.106
+GALLOP_X0 = -0.043
+GALLOP_KP = 72.0
+
+# Standzeit vor und nach dem Galopp. Bei einem direkten
+# Wechsel aus einer anderen Bewegung kann der Hund stuerzen.
+GALLOP_PAUSE_DURATION = 0.5
 
 GALLOP_ORDER = {
     "RL": 0.0,
     "RR": 0.0,
-    "FL": 0.5,
-    "FR": 0.5,
+    "FL": 0.745,
+    "FR": 0.745,
 }
 
 

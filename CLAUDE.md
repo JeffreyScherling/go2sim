@@ -46,6 +46,11 @@ start pose of a new motion; otherwise the offsets accumulate.
 - All motions are purely physical: never support the robot with external forces (`xfrc_applied`,
   `qfrc_applied`). A test checks this.
 - The gallop is a bound that only runs straight ahead; backward and turning fall back to the trot.
+  It starts and ends with a short stand (`_pause_around_gallop()`, `pending_motion`), because a
+  direct change to or from another motion can make the robot fall. Start new motions from the
+  gallop through `_brake_gallop_before()`.
+- The gallop parameters are tuned together. After a change, test many starts with random
+  disturbances: a single stable run says little, and a gradual start made it worse.
 - Legs are named FL, FR, RL, RR in the code; the display shows the rear legs as HL and HR.
 
 ### Jump

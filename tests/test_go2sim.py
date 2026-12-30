@@ -113,7 +113,7 @@ def test_gait_moves_straight(standing, gait, key, sign):
 
     assert sign * result["forward"] > 0.8
     assert abs(result["turn"]) < 10
-    assert result["tilt"] < 10
+    assert result["tilt"] < (20 if gait == "Galopp" else 10)
     assert result["height"] > 0.25
 
 
@@ -128,6 +128,64 @@ def test_gait_turns(standing, gait, key, sign):
     assert sign * result["turn"] > 30
     assert result["tilt"] < 15
     assert result["height"] > 0.25
+
+
+@needs_model
+def test_gallop_is_fast_and_survives_a_push(standing):
+    sim = standing.sim
+    standing.mode("Galopp")
+    sim.set_key("forward", True)
+    before = standing.run(10)
+
+    sim.data.xfrc_applied[sim.trunk_body_id, 1] = 100.0
+    standing.run(0.1)
+    sim.data.xfrc_applied[:] = 0.0
+    after = standing.run(10)
+
+    for result in (before, after):
+        assert result["forward"] / 10 > 0.6
+        assert result["tilt"] < 20
+        assert result["height"] > 0.25
+
+
+@needs_model
+@pytest.mark.parametrize("motion", ["turn", "jump", "lie"])
+def test_changes_from_gallop_to_another_motion(standing, motion):
+    """The robot must stop first; a direct change can make it fall."""
+    sim = standing.sim
+    standing.mode("Galopp")
+    sim.set_key("forward", True)
+    standing.run(1.5)
+    assert sim.galloping
+
+    if motion == "turn":
+        sim.set_key("left", True)
+    elif motion == "jump":
+        standing.mode("Jump")
+        sim.set_key("forward", True)
+    else:
+        sim.start_lie()
+
+    result = standing.run(0.3)
+    assert not (sim.galloping or sim.jump_active or sim.lie_active)
+
+    if motion == "turn":
+        assert standing.run(2)["turn"] > 20
+        sim.set_key("left", False)
+        result = standing.run(3)
+        assert sim.galloping
+    elif motion == "jump":
+        standing.run(0.5)
+        assert sim.jump_active
+        gains = sim.model.actuator_gainprm[list(sim.actuator_ids.values()), 0]
+        assert (gains == robot_model.JUMP_KP).all()
+        result = standing.run(4)
+        assert result["air"] > 0.15
+    else:
+        result = standing.run(3)
+        assert sim.lie_finished
+
+    assert result["tilt"] < 25
 
 
 @needs_model

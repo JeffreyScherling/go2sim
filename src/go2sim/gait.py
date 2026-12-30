@@ -26,6 +26,7 @@ class GaitMixin:
         next_index = (current_index + 1) % len(movement_modes)
 
         self.gait_mode = movement_modes[next_index]
+        self.pending_motion = None
 
         self.gait_phase = 0.0
         self.walk_time = 0.0
@@ -486,6 +487,47 @@ class GaitMixin:
                 self.data.ctrl[actuator_id] = target
 
     # --------------------------------------------------------
+    # Vor und nach dem Galopp kurz stehen bleiben
+    # --------------------------------------------------------
+
+    def _pause_around_gallop(self, forward, turn, dt):
+        # Der Bound laeuft nur geradeaus vorwaerts stabil,
+        # Rueckwaerts und Drehen uebernimmt der Trab.
+        wanted = (
+            self.gait_mode == "Galopp"
+            and forward > 0.01
+            and abs(turn) < 0.01
+            and self.pending_motion is None
+        )
+        rested = self.stand_time >= GALLOP_PAUSE_DURATION
+
+        if self.galloping and not wanted:
+            self.galloping = False
+            self.gallop_braking = True
+            rested = False
+
+        elif wanted and not self.galloping and rested:
+            self.galloping = True
+            self.gait_phase = 0.0
+
+        if self.gallop_braking and rested:
+            self.gallop_braking = False
+
+            if self.pending_motion:
+                motion, self.pending_motion = self.pending_motion, None
+                motion()
+
+        if self.gallop_braking or (wanted and not self.galloping):
+            forward = turn = 0.0
+
+        if abs(forward) > 0.01 or abs(turn) > 0.01:
+            self.stand_time = 0.0
+        else:
+            self.stand_time += dt
+
+        return forward, turn
+
+    # --------------------------------------------------------
     # WASD-Laufsteuerung und Balance-Regelung
     # --------------------------------------------------------
 
@@ -586,6 +628,12 @@ class GaitMixin:
             - float(self.keys["left"])
         )
 
+        forward, turn = self._pause_around_gallop(forward, turn, dt)
+
+        # Nach dem Bremsen kann eine wartende Bewegung begonnen haben.
+        if self.jump_active or self.lie_active:
+            return
+
         # ----------------------------------------------------
         # Standard-Sollwerte für alle zwölf Gelenke
         # ----------------------------------------------------
@@ -608,9 +656,12 @@ class GaitMixin:
         straight = abs(forward) > 0.01 and abs(turn) < 0.01
         step_walking = moving and self.gait_mode == "Schritt"
 
-        self.set_leg_stiffness(
-            WALK_KP if step_walking else None
-        )
+        if step_walking:
+            self.set_leg_stiffness(WALK_KP)
+        elif self.galloping:
+            self.set_leg_stiffness(GALLOP_KP)
+        else:
+            self.set_leg_stiffness(None)
 
         heading = math.atan2(
             self.data.xmat[self.trunk_body_id][3],
@@ -731,10 +782,8 @@ class GaitMixin:
 
         elif self.gait_mode == "Trab" or (
             self.gait_mode == "Galopp"
-            and not (forward > 0.01 and straight)
+            and not self.galloping
         ):
-            # Der Bound laeuft nur geradeaus vorwaerts stabil,
-            # Rueckwaerts und Drehen uebernimmt der Trab.
             self.gait_phase += GAIT_SPEED * dt
 
             stride_left = clamp(
@@ -797,7 +846,7 @@ class GaitMixin:
         # Galopp
         # ----------------------------------------------------
 
-        elif self.gait_mode == "Galopp":
+        elif self.galloping:
             self.gait_phase += GALLOP_SPEED * dt
 
             stride_left = clamp(

@@ -1,5 +1,5 @@
 # Status
-2026_12_25 ebbfa8a
+2026_12_25 94e129c
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -8,7 +8,7 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.26 m/s.
+- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.72 m/s.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
 - The simulation step without rendering runs about 13 times faster than real time.
@@ -32,6 +32,8 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 
 ## Known Limitations
 
+- The gallop can fall under strong disturbances: 3 of 186 runs with random motion at the start and
+  side pushes of up to 100 N for 0.1 s (the slower gallop used before: 7 of 78).
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
 - Jumps beyond the default range miss the planned distance: 0.14 m for 0.1 m, 0.34 m for 0.4 m,
   0.40 m for 0.5 m.
