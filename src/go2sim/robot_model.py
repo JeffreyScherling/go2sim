@@ -29,6 +29,10 @@ CAMERA_Y = -3.0
 CAMERA_Z = 2.0
 CAMERA_TARGET_Z = 0.2
 
+# Wie schnell die Kamera dem Hund folgt (1/s). Kleiner: ruhiger,
+# groesser: enger am Hund.
+CAMERA_FOLLOW_SPEED = 1.5
+
 
 # ------------------------------------------------------------
 # Gelenksteifigkeit der Unterschenkel

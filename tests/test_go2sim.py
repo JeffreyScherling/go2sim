@@ -374,3 +374,29 @@ def test_leg_ik_reaches_the_target(x, z):
 def test_missing_mesh_is_reported():
     with pytest.raises(FileNotFoundError, match="none.stl"):
         robot_model.resolve_mesh("package://go2_description/meshes/none.stl")
+
+
+@needs_model
+def test_camera_glides_along(standing):
+    """The camera keeps up with the gallop, but does not hop with it."""
+    sim = standing.sim
+    standing.mode("Galopp")
+    sim.set_key("forward", True)
+    camera, robot = [], []
+
+    for _ in range(500):
+        standing.run(0.02)
+        sim.move_camera(0.02)
+        camera.append(sim.camera_position.copy())
+        robot.append(sim.data.xpos[sim.root_body_id].copy())
+
+    camera, robot = np.array(camera[250:]), np.array(robot[250:])
+    assert np.abs(camera - robot)[:, 0].max() < 0.2
+    assert np.ptp(robot[:, 2]) > 0.1
+    assert np.ptp(camera[:, 2]) == 0
+    assert np.diff(camera[:, 0]).std() < 0.5 * np.diff(robot[:, 0]).std()
+
+    sim.toggle_camera_follow()
+    standing.run(0.5)
+    sim.move_camera(0.02)
+    assert (sim.camera_position == camera[-1]).all()

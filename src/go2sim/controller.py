@@ -442,7 +442,8 @@ class Go2Simulation(
 
         # Taste C: Kamera folgt dem Roboter oder bleibt stehen
         self.camera_follow = True
-        self.camera_anchor = None
+        self.camera_position = self.data.xpos[self.root_body_id].copy()
+        self.camera_velocity = np.zeros(2)
         self.accept("c", self.toggle_camera_follow)
 
         self.sim_accumulator = 0.0
@@ -1032,6 +1033,7 @@ class Go2Simulation(
 
         self.update_joint_force_display(dt)
         self.update_mouse_control()
+        self.move_camera(dt)
         self.update_camera()
 
         return Task.cont

@@ -653,7 +653,29 @@ class UIMixin:
 
     def toggle_camera_follow(self):
         self.camera_follow = not self.camera_follow
-        self.camera_anchor = self.data.xpos[self.root_body_id].copy()
+        self.camera_velocity[:] = 0.0
+
+        if self.camera_follow:
+            self.camera_position[:2] = (
+                self.data.xpos[self.root_body_id][:2]
+            )
+
+    def move_camera(self, dt):
+        if not self.camera_follow:
+            return
+
+        # Gleichmaessig mitgleiten: Das mittlere Tempo des Hundes
+        # wird uebernommen, sein Huepfen und Rucken nicht. Die
+        # Hoehe bleibt fest.
+        error = (
+            self.data.xpos[self.root_body_id][:2]
+            - self.camera_position[:2]
+        )
+
+        self.camera_velocity += CAMERA_FOLLOW_SPEED ** 2 * error * dt
+        self.camera_position[:2] += dt * (
+            self.camera_velocity + 2.0 * CAMERA_FOLLOW_SPEED * error
+        )
 
     # --------------------------------------------------------
     # Kamera aktualisieren
@@ -661,13 +683,7 @@ class UIMixin:
 
     def update_camera(self):
 
-        position = (
-            self.data.xpos[self.root_body_id]
-            if self.camera_follow
-            else self.camera_anchor
-        )
-
-        target = position + self.camera_target_offset
+        target = self.camera_position + self.camera_target_offset
 
         heading = math.radians(
             self.camera_heading
