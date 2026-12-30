@@ -45,12 +45,15 @@ start pose of a new motion; otherwise the offsets accumulate.
   `actuator_gainprm`/`actuator_biasprm` at runtime; restore them from `default_gain`/`default_bias`.
 - All motions are purely physical: never support the robot with external forces (`xfrc_applied`,
   `qfrc_applied`). A test checks this.
-- The gallop is a bound that only runs straight ahead; backward and turning fall back to the trot.
-  It starts and ends with a short stand (`_pause_around_gallop()`, `pending_motion`), because a
-  direct change to or from another motion can make the robot fall. Start new motions from the
-  gallop through `_brake_gallop_before()`.
+- The gallop is a bound: rear legs push off, flight with tucked front legs, front legs land
+  (`gallop_foot()`, `GALLOP_LEGS`). It only runs straight ahead; backward and turning fall back to
+  the trot.
+- The gallop starts from a stand and ends only at `GALLOP_STOP_PHASE`, followed by a short stand
+  (`_pause_around_gallop()`, `pending_motion`): stopping in the air can make the robot fall. Start
+  new motions from the gallop through `_brake_gallop_before()`.
 - The gallop parameters are tuned together. After a change, test many starts with random
-  disturbances: a single stable run says little, and a gradual start made it worse.
+  disturbances and stops at every phase, and check the sequence of foot contacts: speed and
+  stability alone also accept a gait that drags the paws.
 - Legs are named FL, FR, RL, RR in the code; the display shows the rear legs as HL and HR.
 
 ### Jump

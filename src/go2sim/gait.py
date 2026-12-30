@@ -28,7 +28,10 @@ class GaitMixin:
         self.gait_mode = movement_modes[next_index]
         self.pending_motion = None
 
-        self.gait_phase = 0.0
+        # Ein laufender Galopp wird erst noch zu Ende gefuehrt.
+        if not self.galloping:
+            self.gait_phase = 0.0
+
         self.walk_time = 0.0
         self.heading_reference = None
 
@@ -439,6 +442,10 @@ class GaitMixin:
     ):
         roll_correction = self.balance_roll_correction
         pitch_correction = self.balance_pitch_correction
+
+        if self.galloping:
+            pitch_correction *= GALLOP_PITCH_GAIN
+
         height_correction = self.balance_height_correction
 
         for leg in FOOT_LEGS:
@@ -502,6 +509,14 @@ class GaitMixin:
         rested = self.stand_time >= GALLOP_PAUSE_DURATION
 
         if self.galloping and not wanted:
+            since_stop_phase = (
+                self.gait_phase / (2.0 * math.pi) - GALLOP_STOP_PHASE
+            ) % 1.0
+
+            # Den Sprung zu Ende fuehren, egal welche Taste gilt.
+            if since_stop_phase > 2.0 * dt / GALLOP_CYCLE:
+                return 1.0, 0.0
+
             self.galloping = False
             self.gallop_braking = True
             rested = False
@@ -654,7 +669,8 @@ class GaitMixin:
 
         moving = abs(forward) > 0.01 or abs(turn) > 0.01
         straight = abs(forward) > 0.01 and abs(turn) < 0.01
-        step_walking = moving and self.gait_mode == "Schritt"
+        gait = "Galopp" if self.galloping else self.gait_mode
+        step_walking = moving and gait == "Schritt"
 
         if step_walking:
             self.set_leg_stiffness(WALK_KP)
@@ -780,8 +796,8 @@ class GaitMixin:
         # Trab
         # ----------------------------------------------------
 
-        elif self.gait_mode == "Trab" or (
-            self.gait_mode == "Galopp"
+        elif gait == "Trab" or (
+            gait == "Galopp"
             and not self.galloping
         ):
             self.gait_phase += GAIT_SPEED * dt
@@ -847,7 +863,7 @@ class GaitMixin:
         # ----------------------------------------------------
 
         elif self.galloping:
-            self.gait_phase += GALLOP_SPEED * dt
+            self.gait_phase += 2.0 * math.pi * dt / GALLOP_CYCLE
 
             stride_left = clamp(
                 forward + GAIT_TURN_FACTOR * turn,
@@ -872,29 +888,14 @@ class GaitMixin:
                     stride_left if left else stride_right
                 )
 
-                phase = (
-                    2.0 * math.pi
-                    * (
-                        cycle
-                        - GALLOP_ORDER[leg]
-                    )
-                ) % (2.0 * math.pi)
+                front = leg in ("FL", "FR")
 
-                swing = max(
-                    0.0,
-                    math.sin(phase),
+                x, z = gallop_foot(
+                    (cycle - (GALLOP_FRONT_OFFSET if front else 0.0)) % 1.0,
+                    GALLOP_LEGS["front" if front else "rear"],
                 )
 
-                # in der Schwungphase (sin > 0) nach vorn
-                x = -math.cos(phase)
-
-                thigh, calf = leg_ik(
-                    GALLOP_X0
-                    + GALLOP_STEP_X * stride * x,
-
-                    -GAIT_HEIGHT
-                    + GALLOP_STEP_Z * swing,
-                )
+                thigh, calf = leg_ik(stride * x, z)
 
                 pose = (
                     FRONT_STAND_POSE

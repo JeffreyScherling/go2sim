@@ -186,26 +186,48 @@ WALK_ORDER = {
 # Gangparameter Galopp
 # ------------------------------------------------------------
 
-# Symmetrischer Galopp (Bound): beide Hinter- und beide
-# Vorderbeine bewegen sich jeweils gemeinsam.
-# Die Werte sind aufeinander abgestimmt; schon kleine
-# Aenderungen koennen zum Sturz fuehren.
-GALLOP_SPEED = 20.3
-GALLOP_STEP_X = 0.15
-GALLOP_STEP_Z = 0.106
-GALLOP_X0 = -0.043
-GALLOP_KP = 72.0
+# Sprunggalopp (Bound): Die Hinterbeine setzen vorn auf und
+# stossen ab, im Flug sind die Vorderbeine angezogen, dann
+# landen sie gestreckt und federn den Sprung ab. Beide
+# Vorder- und beide Hinterbeine bewegen sich gemeinsam.
+# Die Werte sind aufeinander abgestimmt (Laengen in m); schon
+# kleine Aenderungen koennen zum Sturz fuehren.
+GALLOP_CYCLE = 0.311
+GALLOP_FRONT_OFFSET = 0.648
+GALLOP_KP = 81.0
+
+# Der Rumpf nickt beim Bound, die Balance darf das nur
+# schwach ausgleichen.
+GALLOP_PITCH_GAIN = 0.192
+
+GALLOP_LEGS = {
+    "front": {
+        "stance": 0.45,    # Anteil des Zyklus am Boden
+        "reach": 0.188,     # Pfote vor der Huefte beim Aufsetzen
+        "push": 0.149,      # Pfote hinter der Huefte beim Abstossen
+        "land": 0.255,      # Beinlaenge beim Aufsetzen
+        "crouch": 0.03,    # Einfedern in der Standphase
+        "extend": 0.301,    # Beinlaenge beim Abstossen
+        "tuck": 0.171,      # Anziehen in der Luft
+    },
+    "rear": {
+        "stance": 0.427,    # Anteil des Zyklus am Boden
+        "reach": 0.069,     # Pfote vor der Huefte beim Aufsetzen
+        "push": 0.208,      # Pfote hinter der Huefte beim Abstossen
+        "land": 0.22,      # Beinlaenge beim Aufsetzen
+        "crouch": 0.046,    # Einfedern in der Standphase
+        "extend": 0.386,    # Beinlaenge beim Abstossen
+        "tuck": 0.062,      # Anziehen in der Luft
+    },
+}
 
 # Standzeit vor und nach dem Galopp. Bei einem direkten
 # Wechsel aus einer anderen Bewegung kann der Hund stuerzen.
 GALLOP_PAUSE_DURATION = 0.5
 
-GALLOP_ORDER = {
-    "RL": 0.0,
-    "RR": 0.0,
-    "FL": 0.745,
-    "FR": 0.745,
-}
+# Der Galopp endet erst, wenn die Hinterpfoten aufgesetzt
+# haben. Beim Bremsen im Flug kann der Hund stuerzen.
+GALLOP_STOP_PHASE = 0.1
 
 
 # ------------------------------------------------------------
@@ -237,6 +259,36 @@ def leg_ik(x, z):
     thigh = math.atan2(-x, -z) - calf / 2.0
 
     return thigh, calf
+
+
+def gallop_foot(phase, leg):
+    """Pfote relativ zur Huefte; phase 0 ist das Aufsetzen."""
+    stride = leg["reach"] + leg["push"]
+
+    if phase < leg["stance"]:
+        p = phase / leg["stance"]
+        x = leg["reach"] - stride * p
+        length = (
+            leg["land"]
+            + (leg["extend"] - leg["land"]) * p
+            - leg["crouch"] * math.sin(math.pi * p)
+        )
+
+    else:
+        p = (phase - leg["stance"]) / (1.0 - leg["stance"])
+
+        # Das Bein ist vor dem Aufsetzen schon ganz vorn.
+        forward = min(1.0, p / 0.85)
+        x = -leg["push"] + stride * (
+            forward * forward * (3.0 - 2.0 * forward)
+        )
+        length = (
+            leg["extend"]
+            + (leg["land"] - leg["extend"]) * p * p * (3.0 - 2.0 * p)
+            - leg["tuck"] * math.sin(math.pi * p)
+        )
+
+    return x, -length
 
 
 # ------------------------------------------------------------

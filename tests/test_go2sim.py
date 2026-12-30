@@ -149,6 +149,42 @@ def test_gallop_is_fast_and_survives_a_push(standing):
 
 
 @needs_model
+def test_gallop_is_a_sequence_of_jumps(standing):
+    """Rear legs push off, a flight phase follows, the front legs land."""
+    sim = standing.sim
+    standing.mode("Galopp")
+    sim.set_key("forward", True)
+    standing.run(2)
+
+    contacts = []
+    for _ in range(1500):
+        sim.simulation_step(0.002)
+        counts = sim.foot_contact_counts
+        contacts.append(
+            (counts["FL"] + counts["FR"] > 0, counts["RL"] + counts["RR"] > 0)
+        )
+
+    share = {state: contacts.count(state) / len(contacts) for state in set(contacts)}
+    assert share[False, False] > 0.2
+    assert share[True, False] > 0.2
+    assert share[False, True] > 0.2
+    assert share.get((True, True), 0) < 0.1
+
+    # Ignore contact changes shorter than 10 ms.
+    phases = []
+    for i in range(5, len(contacts)):
+        if len(set(contacts[i - 5 : i])) == 1 and contacts[i - 1] not in phases[-1:]:
+            phases.append(contacts[i - 1])
+    landings = [
+        after
+        for before, flight, after in zip(phases, phases[1:], phases[2:])
+        if before == (False, True) and flight == (False, False)
+    ]
+    assert len(landings) >= 7
+    assert set(landings) == {(True, False)}
+
+
+@needs_model
 @pytest.mark.parametrize("motion", ["turn", "jump", "lie"])
 def test_changes_from_gallop_to_another_motion(standing, motion):
     """The robot must stop first; a direct change can make it fall."""
@@ -156,6 +192,8 @@ def test_changes_from_gallop_to_another_motion(standing, motion):
     standing.mode("Galopp")
     sim.set_key("forward", True)
     standing.run(1.5)
+    while not 0.5 < (sim.gait_phase / (2 * math.pi)) % 1 < 0.55:
+        standing.run(0.002)  # in the air: the most difficult moment
     assert sim.galloping
 
     if motion == "turn":
@@ -166,7 +204,7 @@ def test_changes_from_gallop_to_another_motion(standing, motion):
     else:
         sim.start_lie()
 
-    result = standing.run(0.3)
+    result = standing.run(0.4)
     assert not (sim.galloping or sim.jump_active or sim.lie_active)
 
     if motion == "turn":
@@ -175,7 +213,7 @@ def test_changes_from_gallop_to_another_motion(standing, motion):
         result = standing.run(3)
         assert sim.galloping
     elif motion == "jump":
-        standing.run(0.5)
+        standing.run(0.6)
         assert sim.jump_active
         gains = sim.model.actuator_gainprm[list(sim.actuator_ids.values()), 0]
         assert (gains == robot_model.JUMP_KP).all()

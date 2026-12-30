@@ -1,5 +1,5 @@
 # Status
-2026_12_25 94e129c
+2026_12_30 983899c
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -8,7 +8,9 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.72 m/s.
+- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 1.0 m/s.
+- The gallop did not fall in 500 runs with random motion at the start and side pushes of up to
+  100 N for 0.1 s, nor in 252 changes to another motion.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
 - The simulation step without rendering runs about 13 times faster than real time.
@@ -27,13 +29,14 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
   `go2_description/package.xml` says "Proprietary" (MYBOTSHOP). All earlier commit hashes changed,
   so older clones must be cloned again.
 - The gallop only runs straight ahead; the trot handles backward and turning.
+- The gallop is a sequence of small jumps: the rear legs push off, the front legs are tucked in the
+  air, land stretched and absorb the jump. Speed alone is not the goal: a faster gait that dragged
+  the rear paws was replaced (2026-12-30).
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
   and the trot is faster.
 
 ## Known Limitations
 
-- The gallop can fall under strong disturbances: 3 of 186 runs with random motion at the start and
-  side pushes of up to 100 N for 0.1 s (the slower gallop used before: 7 of 78).
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
 - Jumps beyond the default range miss the planned distance: 0.14 m for 0.1 m, 0.34 m for 0.4 m,
   0.40 m for 0.5 m.
