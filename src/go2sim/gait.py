@@ -932,10 +932,12 @@ class GaitMixin:
         # ----------------------------------------------------
 
         if moving:
-            self.gait_blend = min(
-                1.0,
-                self.gait_blend + dt / GAIT_BLEND_DURATION,
+            duration = (
+                GALLOP_BLEND_DURATION
+                if self.galloping
+                else GAIT_BLEND_DURATION
             )
+            self.gait_blend = min(1.0, self.gait_blend + dt / duration)
 
             for leg in FOOT_LEGS:
                 pose = (

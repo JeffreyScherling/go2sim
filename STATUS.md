@@ -1,17 +1,16 @@
 # Status
-2026_12_30 48b3b27
+2026_12_30 3eaf6cf
 
-As of 2026-12-30. Measured without a window, in a copy of the project.
+As of 2026-12-31. Measured without a window, in a copy of the project.
 
 ## Done
 
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.85 m/s.
-- The gallop did not fall in 100 runs of 12 s with random motion at the start, nor in 100 changes to
-  standing, turning, jumping or lying down. With an additional side push of 100 N for 0.1 s it fell
-  in 1 of 100 runs.
+- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.93 m/s.
+- The gallop did not fall in 200 runs of 12 s with random motion at the start (100 of them with a side
+  push of 100 N for 0.1 s), nor in 100 changes to standing, turning, jumping or lying down.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
 - The simulation step without rendering runs about 13 times faster than real time.
@@ -34,14 +33,14 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
   front legs are tucked and stretched forward in the air, land first and absorb the jump, the rear
   legs follow. Speed alone is not the goal: faster gaits that dragged the rear paws or hardly bent
   the legs were replaced (2026-12-30).
+- At landing the center of mass is 34 cm behind the front paws (39 cm before 2026-12-31), so they carry
+  more weight. Moving it further forward kept the rear paws from reaching under the body.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
   and the trot is faster.
 
 ## Known Limitations
 
 - The knee of the Go2 always stays bent by at least 48°, so the front legs cannot land fully straight.
-- After a gallop the robot sometimes rocks on its rear legs; it then waits longer than 0.5 s until
-  it stands level before the next motion starts.
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
 - Jumps beyond the default range miss the planned distance: 0.14 m for 0.1 m, 0.34 m for 0.4 m,
   0.40 m for 0.5 m.

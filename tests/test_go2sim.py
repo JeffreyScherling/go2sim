@@ -226,7 +226,7 @@ def test_changes_from_gallop_to_another_motion(standing, motion):
     else:
         sim.start_lie()
 
-    result = standing.run(0.4)
+    result = standing.run(0.5)
     assert not (sim.galloping or sim.jump_active or sim.lie_active)
 
     if motion == "turn":

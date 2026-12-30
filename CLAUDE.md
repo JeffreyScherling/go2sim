@@ -54,6 +54,7 @@ start pose of a new motion; otherwise the offsets accumulate.
 - The gallop parameters are tuned together. After a change, check a few starts with random
   disturbances over at least 12 s (short runs hide late falls), stops at different phases and the
   sequence of foot contacts: speed and stability alone also accept a gait that drags the paws.
+  Falls mostly begin in the first jump, so trace them back to the start before tuning the gait.
 - Legs are named FL, FR, RL, RR in the code; the display shows the rear legs as HL and HR.
 
 ### Jump

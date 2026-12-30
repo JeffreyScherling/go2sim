@@ -194,13 +194,15 @@ WALK_ORDER = {
 # sich gemeinsam. Die Werte sind aufeinander abgestimmt
 # (Laengen in m); schon kleine Aenderungen koennen zum Sturz
 # fuehren.
-GALLOP_CYCLE = 0.536
-GALLOP_FRONT_OFFSET = 0.77
-GALLOP_KP = 82.0
+# Je naeher die Vorderpfoten am Koerper aufsetzen (reach), desto
+# mehr Gewicht liegt bei der Landung auf ihnen.
+GALLOP_CYCLE = 0.541
+GALLOP_FRONT_OFFSET = 0.775
+GALLOP_KP = 86.8
 
 # Der Rumpf nickt und rollt beim Bound, die Balance darf das
 # nur abgeschwaecht ausgleichen.
-GALLOP_PITCH_GAIN = 0.8
+GALLOP_PITCH_GAIN = 0.84
 GALLOP_ROLL_GAIN = 0.5
 
 # Gegen seitliches Kippen: breitere Spur (rad), Pfoten in
@@ -214,19 +216,19 @@ GALLOP_ROLL_DAMPING = 0.03
 # Groessere Laengen setzen die Pfote weiter vorn auf.
 GALLOP_LEGS = {
     "front": {
-        "stance": 0.488,   # Anteil des Zyklus am Boden
-        "reach": 0.28,     # Pfote vor der Huefte beim Aufsetzen
-        "push": 0.0,       # Pfote hinter der Huefte beim Abstossen
-        "land": 0.375,     # Pfote unter der Huefte beim Aufsetzen
-        "crouch": 0.14,    # Einfedern in der Standphase
-        "extend": 0.316,   # Pfote unter der Huefte beim Abstossen
+        "stance": 0.48,    # Anteil des Zyklus am Boden
+        "reach": 0.207,    # Pfote vor der Huefte beim Aufsetzen
+        "push": 0.007,     # Pfote hinter der Huefte beim Abstossen
+        "land": 0.353,     # Pfote unter der Huefte beim Aufsetzen
+        "crouch": 0.146,   # Einfedern in der Standphase
+        "extend": 0.313,   # Pfote unter der Huefte beim Abstossen
         "tuck": 0.08,      # Anziehen in der Luft
         "tuck_shape": 0.6,  # unter 1: frueher anziehen, dann strecken
     },
     "rear": {
         "stance": 0.5,
-        "reach": 0.159,
-        "push": 0.28,
+        "reach": 0.155,
+        "push": 0.29,
         "land": 0.196,
         "crouch": 0.095,
         "extend": 0.388,
@@ -241,9 +243,15 @@ GALLOP_LEGS = {
 GALLOP_PAUSE_DURATION = 0.5
 GALLOP_PAUSE_TILT = 0.1
 
-# Der Galopp endet erst, wenn die Hinterpfoten aufgesetzt
-# haben. Beim Bremsen im Flug kann der Hund stuerzen.
-GALLOP_STOP_PHASE = 0.1
+# Dauer des Uebergangs vom Stand in den Galopp (s). Ist sie
+# kuerzer, setzen die Vorderpfoten im ersten Sprung zu frueh auf
+# und stossen den Hund zurueck; bei 0.7 s stuerzt er.
+GALLOP_BLEND_DURATION = 0.5
+
+# Der Galopp endet erst, wenn der Hund auf allen Pfoten
+# eingefedert ist. Beim Bremsen im Flug kann er stuerzen, beim
+# Bremsen direkt nach dem Aufsetzen richtet er sich auf.
+GALLOP_STOP_PHASE = 0.3
 
 
 # ------------------------------------------------------------
