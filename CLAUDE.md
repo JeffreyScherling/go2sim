@@ -67,6 +67,10 @@ steps, while the tolerance applies to each step.
 
 ## Checking Changes
 
+**At most 100 simulation runs per test.** A test is one search, stability check or comparison.
+Evaluate the result before starting the next one, prefer reasoning and rendered images to large
+searches, and ask before exceeding the limit. The normal `uv run pytest` run does not count.
+
 `uv run pytest` runs the simulation without a window; `test_mujoco.py` in the project folder is a
 script, not a test. For experiments, use the fixtures in `tests/test_go2sim.py` as a pattern.
 Creating `Go2Simulation` rewrites `go2_mjcf.xml`, so do not run several instances in the same project
