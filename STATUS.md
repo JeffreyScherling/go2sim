@@ -1,5 +1,5 @@
 # Status
-2026_12_30 a248604
+2026_12_30 8c9bd77
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -35,7 +35,7 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   the legs were replaced (2026-12-30).
 - At landing the center of mass is 34 cm behind the front paws (39 cm before 2026-12-31), so they carry
   more weight. Moving it further forward kept the rear paws from reaching under the body.
-- The robot is graphite with glowing yellow lines on a dark reflecting floor (since 2026-12-31); it
+- The robot is graphite with glowing neon purple lines on a dark reflecting floor (since 2026-12-31); it
   replaced the Dalmatian coat and the lawn.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
   and the trot is faster.

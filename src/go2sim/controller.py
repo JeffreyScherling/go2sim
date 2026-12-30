@@ -15,7 +15,7 @@ from yourdfpy import URDF
 from .robot_model import *
 from .renderer import (
     BACKGROUND_COLOR,
-    NEON_YELLOW,
+    GLOW_COLOR,
     TEXT_COLOR,
     create_floor,
     create_panda_mesh,
@@ -412,7 +412,7 @@ class Go2Simulation(
             text="BEWEGUNGSART: SCHRITT  |  F2: WECHSELN",
             pos=(0.0, 0.96),
             scale=0.045,
-            fg=(*NEON_YELLOW, 1.0),
+            fg=(*GLOW_COLOR, 1.0),
             align=2,
             mayChange=True,
         )

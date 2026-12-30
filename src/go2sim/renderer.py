@@ -15,11 +15,11 @@ from panda3d.core import (
 
 
 # ------------------------------------------------------------
-# Farben: Graphit mit gelben Leuchtlinien
+# Farben: Graphit mit neonlila Leuchtlinien
 # ------------------------------------------------------------
 
 BACKGROUND_COLOR = (0.012, 0.014, 0.018)
-NEON_YELLOW = (1.0, 0.82, 0.08)
+GLOW_COLOR = (0.70, 0.16, 1.0)
 NEON_WHITE = (0.72, 0.80, 0.90)
 TEXT_COLOR = (0.80, 0.84, 0.90, 1.0)
 
@@ -206,18 +206,18 @@ FLOOR_SHADER = Shader.make(
         float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
 
         float white = grid(p, 0.5, 0.0015);
-        float yellow = 0.75 * grid(p, 2.0, 0.0022);
+        float glowing = 0.75 * grid(p, 2.0, 0.0022);
 
         vec3 color = vec3(0.022, 0.024, 0.029)
             + 0.35 * white * lineColor
             + 0.07 * halo(p, 2.0) * glowColor;
-        color = mix(color, glowColor, yellow);
+        color = mix(color, glowColor, glowing);
 
         float fade = exp(-dist * 0.10);
         color = mix(backgroundColor, color, fade);
 
         // Durchscheinend: darunter liegt das Spiegelbild des Hundes.
-        fragColor = vec4(color, max(0.72, yellow));
+        fragColor = vec4(color, max(0.72, glowing));
     }
     """,
 )
@@ -296,7 +296,7 @@ def create_panda_mesh(mesh, parent, body_name):
     model.setTwoSided(True)
     model.setShader(ROBOT_SHADER)
     model.setShaderInput("baseColor", base_color(mesh))
-    model.setShaderInput("glowColor", NEON_YELLOW)
+    model.setShaderInput("glowColor", GLOW_COLOR)
     model.setShaderInput(
         "part",
         GLOW_PARTS.get(body_name.split("_")[-1], 0),
@@ -321,7 +321,7 @@ def create_floor(parent, robot_root, height):
     floor.setShader(FLOOR_SHADER)
     floor.setShaderInput("backgroundColor", BACKGROUND_COLOR)
     floor.setShaderInput("lineColor", NEON_WHITE)
-    floor.setShaderInput("glowColor", NEON_YELLOW)
+    floor.setShaderInput("glowColor", GLOW_COLOR)
 
     # Derselbe Hund noch einmal, am Boden gespiegelt
     mirror = parent.attachNewNode("mirror")
