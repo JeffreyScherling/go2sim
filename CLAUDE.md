@@ -54,11 +54,13 @@ start pose of a new motion; otherwise the offsets accumulate.
 `generate_jump.py` (SSQP optimizer, independent of the simulation) writes `go2_jump.json`.
 `_load_jump_trajectory()` derives feedforward torques by inverse dynamics and mirrors left and
 right. `update_jump()` tracks the trajectory until touchdown is detected, then blends into the stand.
-The joint order in the JSON must match `JUMP_JOINT_ORDER`.
+The joint order in the JSON must match `JUMP_JOINT_ORDER`. SSQP gives the contact forces in the foot
+frame, not in world coordinates. `trajectory_constraint_violation` in the JSON is the sum over all
+steps, while the tolerance applies to each step.
 
 ## Checking Changes
 
-There is no automated test suite; `test_mujoco.py` is a script. To check behavior without a window,
-call `loadPrcFileData("", "window-type none")` before creating `Go2Simulation`, then call
-`simulation_step(0.002)` in a loop. Creating the object rewrites `go2_mjcf.xml`, so do not run several
-instances in the same project folder at once.
+`uv run pytest` runs the simulation without a window; `test_mujoco.py` in the project folder is a
+script, not a test. For experiments, use the fixtures in `tests/test_go2sim.py` as a pattern.
+Creating `Go2Simulation` rewrites `go2_mjcf.xml`, so do not run several instances in the same project
+folder at once.

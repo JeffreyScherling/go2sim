@@ -1,5 +1,5 @@
 # Status
-2026_12_25 e5ea2bf
+2026_12_25 3e55129
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -9,17 +9,16 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
 - Forward speed: walk 0.24 m/s, trot 0.27 m/s, gallop 0.25 m/s.
+- Jump distance matches the plan: 0.29 m for 0.3 m, 0.26 m for 0.25 m.
+- Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
 - The simulation step without rendering runs about 13 times faster than real time.
 
 ## Open
 
-- The jump trajectory is not fully converged: constraint violation 0.130 at 0.3 m and 0.053 at
-  0.25 m, tolerance 0.01. The solver still reports success; the simulation prints a warning.
-- The robot jumps about 0.40 m with the 0.3 m trajectory and 0.36 m with the 0.25 m one.
-- "Current State", "Future State" and "Structure" in `README.md` are outdated.
-- There are no automated tests.
-- Decide whether these tracked files are still needed: `go2_gangart_f2.patch` (for a file that no
-  longer exists), `go2sim_sum.txt` (generated).
+- `pycollada` 0.9.3 triggers NumPy deprecation warnings (setting `shape`); a future NumPy version
+  could break loading the meshes.
+- `run.bash` recalculates `go2_jump.json` at every start, so Git shows the file as changed although
+  only solver run times differ. Left as it is for now.
 
 ## Decisions
 
@@ -35,5 +34,7 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
 - Standing, trot and gallop are supported by an external horizontal force on the trunk
   (at most 100 N), so they are not purely physical.
+- Jumps beyond the default range miss the planned distance: 0.15 m for 0.1 m, 0.35 m for 0.4 m,
+  0.41 m for 0.5 m.
 - Paths are relative to the source folder, so the program only runs from the project, not as an
   installed wheel.

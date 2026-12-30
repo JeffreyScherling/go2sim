@@ -36,6 +36,8 @@
 
 | Command | Effect | Default |
 |---|---|---|
+| `uv run pytest` | Runs all tests without opening a window | Tests that need the model are skipped if `go2_description/` is missing |
+| `uv run pytest -k jump` | Runs only the tests with `jump` in their name | – |
 | `uv run python test_mujoco.py` | Converts the URDF and loads it in MuJoCo. Overwrites `go2_mjcf.xml` with a version without actuators; the next `go2sim` start restores it | – |
 | `uv run python diganose.py` | Prints the geometry frames and the parent tree of the URDF | – |
 | `./get_code.bash` | Collects the simulation source files (without `generate_jump.py`) in `go2sim_sum.txt` and copies them to the clipboard (needs `xclip`) | – |

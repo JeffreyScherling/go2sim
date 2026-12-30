@@ -522,13 +522,18 @@ class Go2Simulation(
                     values[:, a] = mean
                     values[:, z] = sign * mean
 
-        convergence = jump_data.get("convergence", {})
+        # Die Toleranz gilt je Zeitschritt, "trajectory_..." ist
+        # dagegen die Summe ueber alle Zeitschritte.
+        iterations = jump_data.get("convergence", {}).get(
+            "iteration_data", []
+        )
         tolerance = jump_data.get("solver", {}).get(
             "constraint_tolerance", 0.01
         )
-        violation = convergence.get(
-            "trajectory_constraint_violation", 0.0
-        )
+        violation = max(
+            iterations[-1]["stage_constraint_violations"],
+            default=0.0,
+        ) if iterations else 0.0
 
         if violation > tolerance:
             print(
@@ -607,7 +612,9 @@ class Go2Simulation(
                 mujoco.mj_jac(
                     self.model, data, jacobian, None, point, body_id
                 )
-                generalized -= jacobian.T @ force
+                # SSQP gibt die Kraefte im Fusssystem an.
+                world_force = data.xmat[body_id].reshape(3, 3) @ force
+                generalized -= jacobian.T @ world_force
 
             torques[k] = JUMP_TORQUE_SCALE * generalized[dof_ids]
 

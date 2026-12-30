@@ -1,0 +1,253 @@
+"""Tests for the simulation. No window is opened."""
+
+import json
+import math
+import sys
+
+import numpy as np
+import pytest
+from panda3d.core import loadPrcFileData
+
+from go2sim import controller, generate_jump, robot_model
+
+loadPrcFileData("", "window-type none\naudio-library-name null")
+
+needs_model = pytest.mark.skipif(
+    not robot_model.GO2_DIR.is_dir(),
+    reason="go2_description/ is not downloaded, see README.md",
+)
+
+STAND_HEIGHT = 0.295
+
+
+class Driver:
+    """Runs the simulation and records what the robot does."""
+
+    def __init__(self, sim):
+        self.sim = sim
+
+    @property
+    def height(self):
+        return self.sim.get_body_state()[2] - robot_model.FLOOR_Z
+
+    @property
+    def target_height(self):
+        return self.sim.target_height - robot_model.FLOOR_Z
+
+    @property
+    def yaw(self):
+        matrix = self.sim.data.xmat[self.sim.trunk_body_id]
+        return math.atan2(matrix[3], matrix[0])
+
+    def mode(self, name):
+        while self.sim.gait_mode != name:
+            self.sim.toggle_gait()
+
+    def run(self, seconds):
+        """Returns forward distance, turn angle, max. tilt, min. height and air time."""
+        sim = self.sim
+        dt = sim.model.opt.timestep
+        start = sim.data.qpos[:2].copy()
+        axis = np.array([math.cos(self.yaw), math.sin(self.yaw)])
+        yaw, tilt, height, air = [self.yaw], 0.0, self.height, 0.0
+
+        for _ in range(round(seconds / dt)):
+            sim.simulation_step(dt)
+            roll, pitch, _ = sim.get_body_state()
+            tilt = max(tilt, abs(roll), abs(pitch))
+            height = min(height, self.height)
+            yaw.append(self.yaw)
+            if not any(sim.foot_contact_counts.values()):
+                air += dt
+
+        return {
+            "forward": float((sim.data.qpos[:2] - start) @ axis),
+            "turn": math.degrees(np.unwrap(yaw)[-1] - yaw[0]),
+            "tilt": math.degrees(tilt),
+            "height": height,
+            "air": air,
+        }
+
+
+@pytest.fixture
+def fresh(tmp_path, monkeypatch):
+    """Simulation right after the start. The MJCF goes to a temporary directory."""
+    for module in (robot_model, controller):
+        monkeypatch.setattr(module, "MJCF_FILE", tmp_path / "go2_mjcf.xml")
+
+    sim = controller.Go2Simulation()
+    yield Driver(sim)
+    sim.destroy()
+
+
+@pytest.fixture
+def standing(fresh):
+    fresh.run(3)
+    return fresh
+
+
+def planned_distance():
+    data = json.loads(robot_model.JUMP_FILE.read_text())
+    return data["stage_data"][-1]["position"][0]
+
+
+# --- Movements ---------------------------------------------------
+
+
+@needs_model
+def test_stands_still(standing):
+    result = standing.run(3)
+
+    assert abs(result["forward"]) < 0.02
+    assert result["tilt"] < 2
+    assert standing.height == pytest.approx(STAND_HEIGHT, abs=0.01)
+
+
+@needs_model
+@pytest.mark.parametrize("gait", ["Schritt", "Trab", "Galopp"])
+@pytest.mark.parametrize("key, sign", [("forward", 1), ("backward", -1)])
+def test_gait_moves_straight(standing, gait, key, sign):
+    standing.mode(gait)
+    standing.sim.set_key(key, True)
+    result = standing.run(5)
+
+    assert sign * result["forward"] > 0.8
+    assert abs(result["turn"]) < 10
+    assert result["tilt"] < 10
+    assert result["height"] > 0.25
+
+
+@needs_model
+@pytest.mark.parametrize("gait", ["Schritt", "Trab", "Galopp"])
+@pytest.mark.parametrize("key, sign", [("left", 1), ("right", -1)])
+def test_gait_turns(standing, gait, key, sign):
+    standing.mode(gait)
+    standing.sim.set_key(key, True)
+    result = standing.run(3)
+
+    assert sign * result["turn"] > 30
+    assert result["tilt"] < 15
+    assert result["height"] > 0.25
+
+
+@needs_model
+def test_walk_gets_no_external_force(standing):
+    standing.sim.set_key("forward", True)
+    standing.run(1)
+
+    assert not standing.sim.data.xfrc_applied.any()
+
+
+@needs_model
+def test_lies_down_and_stands_up(standing):
+    sim = standing.sim
+    sim.start_lie()
+    standing.run(2)
+    assert sim.lie_finished
+    assert standing.height < 0.15
+
+    sim.set_key("forward", True)
+    assert not sim.keys["forward"]
+
+    sim.start_stand_up()
+    standing.run(4)
+    assert not sim.lie_finished
+    assert standing.height == pytest.approx(STAND_HEIGHT, abs=0.01)
+
+
+# --- Jump --------------------------------------------------------
+
+
+@needs_model
+def test_jumps_the_planned_distance(standing):
+    sim = standing.sim
+    standing.mode("Jump")
+
+    for _ in range(2):
+        sim.set_key("forward", True)
+        assert sim.jump_active
+        result = standing.run(4)
+
+        assert not sim.jump_active
+        assert result["forward"] == pytest.approx(
+            planned_distance(), rel=0.25, abs=0.06
+        )
+        assert result["air"] > 0.15
+        assert result["tilt"] < 15
+        assert standing.height == pytest.approx(STAND_HEIGHT, abs=0.01)
+
+    np.testing.assert_array_equal(sim.model.actuator_gainprm, sim.default_gain)
+    np.testing.assert_array_equal(sim.model.actuator_biasprm, sim.default_bias)
+
+
+@needs_model
+def test_early_jump_keeps_target_height(fresh):
+    fresh.run(0.3)
+    assert not fresh.sim.balance_initialized
+
+    fresh.mode("Jump")
+    fresh.sim.set_key("forward", True)
+    fresh.run(5)
+
+    assert fresh.sim.balance_initialized
+    assert fresh.target_height == pytest.approx(STAND_HEIGHT, abs=0.01)
+
+
+@needs_model
+@pytest.mark.parametrize("violation, warns", [(0.0, False), (0.5, True)])
+def test_warns_about_inaccurate_trajectory(
+    fresh, tmp_path, monkeypatch, capsys, violation, warns
+):
+    data = json.loads(robot_model.JUMP_FILE.read_text())
+    stages = data["convergence"]["iteration_data"][-1]["stage_constraint_violations"]
+    stages[10] = max(stages[10], violation)
+    path = tmp_path / "jump.json"
+    path.write_text(json.dumps(data))
+    monkeypatch.setattr(controller, "JUMP_FILE", path)
+    capsys.readouterr()
+
+    fresh.sim._load_jump_trajectory()
+
+    assert ("WARNUNG" in capsys.readouterr().out) == warns
+
+
+def test_generates_jump_trajectory(tmp_path, monkeypatch):
+    path = tmp_path / "jump.json"
+    monkeypatch.setattr(
+        sys, "argv", ["go2jump", "--distance", "0.2", "-o", str(path)]
+    )
+
+    generate_jump.main()
+
+    data = json.loads(path.read_text())
+    last = data["convergence"]["iteration_data"][-1]
+    assert data["stage_data"][-1]["position"][0] == pytest.approx(0.2, abs=0.01)
+    assert max(last["stage_constraint_violations"]) < 0.01
+
+
+# --- Helpers -----------------------------------------------------
+
+
+@needs_model
+def test_f2_cycles_through_the_modes(fresh):
+    modes = []
+    for _ in range(4):
+        modes.append(fresh.sim.gait_mode)
+        fresh.sim.toggle_gait()
+
+    assert modes == ["Schritt", "Trab", "Galopp", "Jump"]
+    assert fresh.sim.gait_mode == "Schritt"
+
+
+@pytest.mark.parametrize("x, z", [(0.0, -0.3), (0.1, -0.25), (-0.1, -0.35)])
+def test_leg_ik_reaches_the_target(x, z):
+    thigh, calf = robot_model.leg_ik(x, z)
+    length = robot_model.LEG_LENGTH
+
+    assert -length * (math.sin(thigh) + math.sin(thigh + calf)) == pytest.approx(x)
+    assert -length * (math.cos(thigh) + math.cos(thigh + calf)) == pytest.approx(z)
+
+
+def test_missing_mesh_is_reported():
+    with pytest.raises(FileNotFoundError, match="none.stl"):
+        robot_model.resolve_mesh("package://go2_description/meshes/none.stl")
