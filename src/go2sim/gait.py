@@ -445,6 +445,7 @@ class GaitMixin:
 
         if self.galloping:
             pitch_correction *= GALLOP_PITCH_GAIN
+            roll_correction *= GALLOP_ROLL_GAIN
 
         height_correction = self.balance_height_correction
 
@@ -506,7 +507,11 @@ class GaitMixin:
             and abs(turn) < 0.01
             and self.pending_motion is None
         )
-        rested = self.stand_time >= GALLOP_PAUSE_DURATION
+        roll, pitch, _ = self.get_body_state()
+        rested = (
+            self.stand_time >= GALLOP_PAUSE_DURATION
+            and max(abs(roll), abs(pitch)) < GALLOP_PAUSE_TILT
+        )
 
         if self.galloping and not wanted:
             since_stop_phase = (
@@ -881,6 +886,17 @@ class GaitMixin:
                 self.gait_phase / (2.0 * math.pi)
             ) % 1.0
 
+            # Pfoten dorthin setzen, wohin der Rumpf seitlich driftet
+            drift = float(
+                self.get_trunk_yaw_rotation()[:, 1] @ self.data.qvel[:2]
+            )
+            side_step = clamp(
+                GALLOP_SIDE_GAIN * drift
+                - GALLOP_ROLL_DAMPING * float(self.data.qvel[3]),
+                -0.35,
+                0.35,
+            )
+
             for leg in FOOT_LEGS:
                 left = leg in ("FL", "RL")
 
@@ -903,7 +919,11 @@ class GaitMixin:
                     else REAR_STAND_POSE
                 )
 
-                base_targets[f"{leg}_hip_joint"] = pose["hip"]
+                base_targets[f"{leg}_hip_joint"] = (
+                    pose["hip"]
+                    + side_step
+                    + (GALLOP_WIDTH if left else -GALLOP_WIDTH)
+                )
                 base_targets[f"{leg}_thigh_joint"] = thigh
                 base_targets[f"{leg}_calf_joint"] = calf
 

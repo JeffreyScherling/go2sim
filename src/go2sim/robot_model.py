@@ -186,44 +186,60 @@ WALK_ORDER = {
 # Gangparameter Galopp
 # ------------------------------------------------------------
 
-# Sprunggalopp (Bound): Die Hinterbeine setzen vorn auf und
-# stossen ab, im Flug sind die Vorderbeine angezogen, dann
-# landen sie gestreckt und federn den Sprung ab. Beide
-# Vorder- und beide Hinterbeine bewegen sich gemeinsam.
-# Die Werte sind aufeinander abgestimmt (Laengen in m); schon
-# kleine Aenderungen koennen zum Sturz fuehren.
-GALLOP_CYCLE = 0.311
-GALLOP_FRONT_OFFSET = 0.648
-GALLOP_KP = 81.0
+# Sprunggalopp (Bound): Der Hund sinkt auf die Hinterbeine und
+# stoesst sich ab. Im Flug werden die Vorderbeine angezogen und
+# nach vorn gestreckt, die Hinterbeine schwingen hinten aus und
+# werden nachgezogen. Die Vorderbeine landen zuerst und federn
+# den Sprung ab. Beide Vorder- und beide Hinterbeine bewegen
+# sich gemeinsam. Die Werte sind aufeinander abgestimmt
+# (Laengen in m); schon kleine Aenderungen koennen zum Sturz
+# fuehren.
+GALLOP_CYCLE = 0.536
+GALLOP_FRONT_OFFSET = 0.77
+GALLOP_KP = 82.0
 
-# Der Rumpf nickt beim Bound, die Balance darf das nur
-# schwach ausgleichen.
-GALLOP_PITCH_GAIN = 0.192
+# Der Rumpf nickt und rollt beim Bound, die Balance darf das
+# nur abgeschwaecht ausgleichen.
+GALLOP_PITCH_GAIN = 0.8
+GALLOP_ROLL_GAIN = 0.5
 
+# Gegen seitliches Kippen: breitere Spur (rad), Pfoten in
+# Richtung der seitlichen Drift setzen (rad pro m/s) und das
+# Schaukeln ueber die Hueften daempfen (rad pro rad/s).
+GALLOP_WIDTH = 0.05
+GALLOP_SIDE_GAIN = 0.1
+GALLOP_ROLL_DAMPING = 0.03
+
+# Das Knie laesst sich nur bis etwa 0.389 m Beinlaenge strecken.
+# Groessere Laengen setzen die Pfote weiter vorn auf.
 GALLOP_LEGS = {
     "front": {
-        "stance": 0.45,    # Anteil des Zyklus am Boden
-        "reach": 0.188,     # Pfote vor der Huefte beim Aufsetzen
-        "push": 0.149,      # Pfote hinter der Huefte beim Abstossen
-        "land": 0.255,      # Beinlaenge beim Aufsetzen
-        "crouch": 0.03,    # Einfedern in der Standphase
-        "extend": 0.301,    # Beinlaenge beim Abstossen
-        "tuck": 0.171,      # Anziehen in der Luft
+        "stance": 0.488,   # Anteil des Zyklus am Boden
+        "reach": 0.28,     # Pfote vor der Huefte beim Aufsetzen
+        "push": 0.0,       # Pfote hinter der Huefte beim Abstossen
+        "land": 0.375,     # Pfote unter der Huefte beim Aufsetzen
+        "crouch": 0.14,    # Einfedern in der Standphase
+        "extend": 0.316,   # Pfote unter der Huefte beim Abstossen
+        "tuck": 0.08,      # Anziehen in der Luft
+        "tuck_shape": 0.6,  # unter 1: frueher anziehen, dann strecken
     },
     "rear": {
-        "stance": 0.427,    # Anteil des Zyklus am Boden
-        "reach": 0.069,     # Pfote vor der Huefte beim Aufsetzen
-        "push": 0.208,      # Pfote hinter der Huefte beim Abstossen
-        "land": 0.22,      # Beinlaenge beim Aufsetzen
-        "crouch": 0.046,    # Einfedern in der Standphase
-        "extend": 0.386,    # Beinlaenge beim Abstossen
-        "tuck": 0.062,      # Anziehen in der Luft
+        "stance": 0.5,
+        "reach": 0.159,
+        "push": 0.28,
+        "land": 0.196,
+        "crouch": 0.095,
+        "extend": 0.388,
+        "tuck": 0.093,
+        "tuck_shape": 1.0,
     },
 }
 
-# Standzeit vor und nach dem Galopp. Bei einem direkten
-# Wechsel aus einer anderen Bewegung kann der Hund stuerzen.
+# Mindeste Standzeit (s) und groesste Neigung (rad) vor und
+# nach dem Galopp. Bei einem direkten Wechsel aus einer anderen
+# Bewegung kann der Hund stuerzen.
 GALLOP_PAUSE_DURATION = 0.5
+GALLOP_PAUSE_TILT = 0.1
 
 # Der Galopp endet erst, wenn die Hinterpfoten aufgesetzt
 # haben. Beim Bremsen im Flug kann der Hund stuerzen.
@@ -277,15 +293,14 @@ def gallop_foot(phase, leg):
     else:
         p = (phase - leg["stance"]) / (1.0 - leg["stance"])
 
-        # Das Bein ist vor dem Aufsetzen schon ganz vorn.
-        forward = min(1.0, p / 0.85)
-        x = -leg["push"] + stride * (
-            forward * forward * (3.0 - 2.0 * forward)
-        )
+        # Das Bein ist vor dem Aufsetzen schon vorn und gestreckt.
+        p = min(1.0, p / 0.85)
+        blend = p * p * (3.0 - 2.0 * p)
+        x = -leg["push"] + stride * blend
         length = (
             leg["extend"]
-            + (leg["land"] - leg["extend"]) * p * p * (3.0 - 2.0 * p)
-            - leg["tuck"] * math.sin(math.pi * p)
+            + (leg["land"] - leg["extend"]) * blend
+            - leg["tuck"] * math.sin(math.pi * p ** leg["tuck_shape"])
         )
 
     return x, -length

@@ -1,5 +1,5 @@
 # Status
-2026_12_30 983899c
+2026_12_30 48b3b27
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -8,9 +8,10 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 1.0 m/s.
-- The gallop did not fall in 500 runs with random motion at the start and side pushes of up to
-  100 N for 0.1 s, nor in 252 changes to another motion.
+- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.85 m/s.
+- The gallop did not fall in 100 runs of 12 s with random motion at the start, nor in 100 changes to
+  standing, turning, jumping or lying down. With an additional side push of 100 N for 0.1 s it fell
+  in 1 of 100 runs.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
 - The simulation step without rendering runs about 13 times faster than real time.
@@ -29,14 +30,18 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
   `go2_description/package.xml` says "Proprietary" (MYBOTSHOP). All earlier commit hashes changed,
   so older clones must be cloned again.
 - The gallop only runs straight ahead; the trot handles backward and turning.
-- The gallop is a sequence of small jumps: the rear legs push off, the front legs are tucked in the
-  air, land stretched and absorb the jump. Speed alone is not the goal: a faster gait that dragged
-  the rear paws was replaced (2026-12-30).
+- The gallop is a sequence of small jumps: the robot crouches on the rear legs and pushes off, the
+  front legs are tucked and stretched forward in the air, land first and absorb the jump, the rear
+  legs follow. Speed alone is not the goal: faster gaits that dragged the rear paws or hardly bent
+  the legs were replaced (2026-12-30).
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
   and the trot is faster.
 
 ## Known Limitations
 
+- The knee of the Go2 always stays bent by at least 48°, so the front legs cannot land fully straight.
+- After a gallop the robot sometimes rocks on its rear legs; it then waits longer than 0.5 s until
+  it stands level before the next motion starts.
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
 - Jumps beyond the default range miss the planned distance: 0.14 m for 0.1 m, 0.34 m for 0.4 m,
   0.40 m for 0.5 m.
