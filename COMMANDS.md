@@ -37,5 +37,6 @@
 | Command | Effect | Default |
 |---|---|---|
 | `uv run python test_mujoco.py` | Converts the URDF and loads it in MuJoCo. Overwrites `go2_mjcf.xml` with a version without actuators; the next `go2sim` start restores it | – |
+| `uv run python diganose.py` | Prints the geometry frames and the parent tree of the URDF | – |
 | `./get_code.bash` | Collects the simulation source files (without `generate_jump.py`) in `go2sim_sum.txt` and copies them to the clipboard (needs `xclip`) | – |
 | `uv build` | Builds the package | output in `dist/` |

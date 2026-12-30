@@ -1,5 +1,5 @@
 # Status
-2026_12_25 6528773
+2026_12_25 afda20b
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -13,8 +13,6 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 
 ## Open
 
-- `diganose.py` fails with an `ImportError`: `URDF_FILE` and `resolve_mesh` are in
-  `go2sim.robot_model`, not in `go2sim`.
 - A jump within the first second after the start or after standing up initializes the balance
   during the jump. The target height is then wrong (measured 0.371 m instead of 0.295 m).
 - The jump trajectory is not fully converged: constraint violation 0.130 at 0.3 m and 0.053 at

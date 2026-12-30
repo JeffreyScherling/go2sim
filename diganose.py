@@ -1,7 +1,6 @@
-from pathlib import Path
 from yourdfpy import URDF
 
-from go2sim import URDF_FILE, resolve_mesh
+from go2sim.robot_model import URDF_FILE, resolve_mesh
 
 robot = URDF.load(
     str(URDF_FILE),
