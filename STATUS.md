@@ -1,5 +1,5 @@
 # Status
-no tag e9c89f8
+2026_12_25 6528773
 
 As of 2026-12-30. Measured without a window, in a copy of the project.
 
@@ -24,14 +24,13 @@ As of 2026-12-30. Measured without a window, in a copy of the project.
 - There are no automated tests.
 - Decide whether these tracked files are still needed: `go2_gangart_f2.patch` (for a file that no
   longer exists), `go2sim_sum.txt` (generated).
-- `origin` and `backup` still contain the old history with `go2_description/` and its ZIP, although
-  `go2_description/package.xml` says "Proprietary" (MYBOTSHOP). Only a force push replaces it.
 
 ## Decisions
 
 - The robot model is not kept in Git; users download it from MYBOTSHOP (since 2026-12-30). It was
-  also removed from the local history on that day; all earlier commit hashes changed, so older
-  clones must be cloned again once the new history is on the remotes.
+  also removed from the history on that day, and the GitHub repository was created anew, because
+  `go2_description/package.xml` says "Proprietary" (MYBOTSHOP). All earlier commit hashes changed,
+  so older clones must be cloned again.
 - The gallop only runs straight ahead; the trot handles backward and turning.
 - The walk runs without the external support force on the trunk.
 
