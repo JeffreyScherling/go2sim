@@ -15,13 +15,14 @@ from panda3d.core import (
 
 
 # ------------------------------------------------------------
-# Farben: Graphit mit neonlila Leuchtlinien
+# Farben: Graphit mit dezent pinken Leuchtlinien in einem hellen Raum
 # ------------------------------------------------------------
 
-BACKGROUND_COLOR = (0.012, 0.014, 0.018)
-GLOW_COLOR = (0.70, 0.16, 1.0)
+BACKGROUND_COLOR = (0.342, 0.356, 0.387)
+FLOOR_COLOR = (0.212, 0.221, 0.243)
+GLOW_COLOR = (0.90, 0.44, 0.66)
 NEON_WHITE = (0.72, 0.80, 0.90)
-TEXT_COLOR = (0.80, 0.84, 0.90, 1.0)
+TEXT_COLOR = (0.94, 0.95, 0.97, 1.0)
 
 SHELL_COLOR = (0.46, 0.47, 0.50)
 JOINT_COLOR = (0.20, 0.21, 0.23)
@@ -77,7 +78,7 @@ ROBOT_SHADER = Shader.make(
     float line(float d, float w) {
         d = abs(d);
         return (1.0 - smoothstep(w * 0.7, w, d))
-            + 0.22 * exp(-d / (3.0 * w));
+            + 0.12 * exp(-d / (3.0 * w));
     }
 
     // 1 zwischen a und b, sonst 0
@@ -92,28 +93,28 @@ ROBOT_SHADER = Shader.make(
         if (part == 1) {
             // Rumpf: Laengslinien an den Seiten, Ringe vorn und hinten
             g += step(0.05, abs(p.z)) * range(p.x, -0.060, 0.095)
-                * (line(p.y - 0.006, 0.0018) + line(p.y + 0.043, 0.0018));
-            g += line(p.x + 0.080, 0.0018) + line(p.x - 0.115, 0.0018);
+                * (line(p.y - 0.006, 0.0014) + line(p.y + 0.043, 0.0014));
+            g += line(p.x + 0.080, 0.0014) + line(p.x - 0.115, 0.0014);
 
             // Kopf: Linie an den Seiten, Leuchtbalken vorn
             g += step(0.02, abs(p.z)) * range(p.x, 0.190, 0.315)
-                * line(p.y - 0.052, 0.0018);
+                * line(p.y - 0.052, 0.0014);
             g += step(0.300, p.x) * step(abs(p.z), 0.022)
-                * line(p.y + 0.026, 0.0022);
+                * line(p.y + 0.026, 0.0018);
         } else if (part == 2) {
             // Huefte: Ringe an den Raendern des Gelenks
             g += step(0.036, length(p.xy)) * line(abs(p.z) - 0.025, 0.0014);
         } else if (part == 3) {
             // Oberschenkel: Ring um das Gelenk, Linie zum Knie
             float outside = step(0.006, abs(p.z));
-            g += outside * line(length(p.xy) - 0.036, 0.0018);
+            g += outside * line(length(p.xy) - 0.036, 0.0014);
             g += outside * range(p.y, -0.200, -0.050)
-                * line(p.x + 0.016, 0.0018);
+                * line(p.x + 0.016, 0.0014);
         } else if (part == 4) {
             // Unterschenkel: Linie entlang des Beins, Ring an der Pfote
             float bend = 0.020 - 1.8 * (p.y + 0.135) * (p.y + 0.135);
-            g += range(p.y, -0.180, -0.025) * line(p.x - bend, 0.0016);
-            g += line(p.y + 0.205, 0.0018);
+            g += range(p.y, -0.180, -0.025) * line(p.x - bend, 0.0013);
+            g += line(p.y + 0.205, 0.0014);
         }
 
         return g;
@@ -130,9 +131,9 @@ ROBOT_SHADER = Shader.make(
         vec3 keyLight = normalize(vec3(0.4, -0.6, 0.8));
         vec3 fillLight = normalize(vec3(-0.6, 0.7, 0.3));
 
-        float diffuse = 0.30
-            + 0.75 * max(dot(normal, keyLight), 0.0)
-            + 0.25 * max(dot(normal, fillLight), 0.0);
+        float diffuse = 0.55
+            + 0.85 * max(dot(normal, keyLight), 0.0)
+            + 0.40 * max(dot(normal, fillLight), 0.0);
         float shine = pow(
             max(dot(normal, normalize(keyLight + view)), 0.0),
             40.0
@@ -180,6 +181,7 @@ FLOOR_SHADER = Shader.make(
 
     uniform mat4 p3d_ViewMatrixInverse;
     uniform vec3 backgroundColor;
+    uniform vec3 floorColor;
     uniform vec3 lineColor;
     uniform vec3 glowColor;
 
@@ -206,11 +208,11 @@ FLOOR_SHADER = Shader.make(
         float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
 
         float white = grid(p, 0.5, 0.0015);
-        float glowing = 0.75 * grid(p, 2.0, 0.0022);
+        float glowing = 0.55 * grid(p, 2.0, 0.0018);
 
-        vec3 color = vec3(0.022, 0.024, 0.029)
-            + 0.35 * white * lineColor
-            + 0.07 * halo(p, 2.0) * glowColor;
+        vec3 color = floorColor
+            + 0.16 * white * lineColor
+            + 0.025 * halo(p, 2.0) * glowColor;
         color = mix(color, glowColor, glowing);
 
         float fade = exp(-dist * 0.10);
@@ -320,6 +322,7 @@ def create_floor(parent, robot_root, height):
     floor.setTransparency(TransparencyAttrib.MAlpha)
     floor.setShader(FLOOR_SHADER)
     floor.setShaderInput("backgroundColor", BACKGROUND_COLOR)
+    floor.setShaderInput("floorColor", FLOOR_COLOR)
     floor.setShaderInput("lineColor", NEON_WHITE)
     floor.setShaderInput("glowColor", GLOW_COLOR)
 
