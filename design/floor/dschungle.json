@@ -1,7 +1,7 @@
 {
   "name": "dschungle",
   "description": "Dark forest floor with glowing veins, blossoms and paw prints, inspired by the film Avatar",
-  "source": "src/go2sim/renderer.py: FLOORS and JUNGLE_SHADER",
+  "pattern": "jungle",
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds; frequencies: noise cells per meter",
   "colors": {
     "background": [
@@ -80,7 +80,6 @@
     }
   },
   "paw_prints": {
-    "count": 24,
     "duration": 2.5,
     "spot": {
       "base": 0.4,

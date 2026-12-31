@@ -26,14 +26,15 @@ Update `STATUS.md` in the same commit when something important changes.
   `go2_flat_base.urdf` at every start (trunk, free joint, ground, actuators, scaled masses), so
   never edit the MJCF by hand. `yourdfpy` loads the URDF meshes separately; each mesh is attached
   to a MuJoCo body with a fixed offset computed at start.
-- **The look is made of shaders** (`renderer.py`), without textures or Panda3D lights. All colors are
-  constants at the top. `ROBOT_SHADER` draws the coat (`COAT`: dingo fur, or stripes with glowing lines) from the local mesh coordinates of each
-  body part (`GLOW_PARTS`); the reflection is a second, mirrored instance of `robot_root`.
-  `FLOOR` selects the floor: `OUTBACK_SHADER` with a shadow (an instance of `robot_root` flattened along the
-  light) or `JUNGLE_SHADER` with the reflection; both lie below the translucent floor. They share
-  `FLOOR_COMMON`; `update_paw_prints()` passes them the paw prints. The array size and the loops in the
-  shaders must match `PAW_PRINT_COUNT`. `create_grass()` builds the tufts as tiles, so that Panda3D
-  only draws the visible ones, and projects their shadows itself.
+- **The look is made of shaders** (`renderer.py`), without textures or Panda3D lights. All colors and
+  pattern values come from `design/`: a file in `sets/` names one in `dog/` and one in `floor/`.
+  `design.py` loads them, and `Design.glsl()` replaces `@path@` in the shader sources with the value, so
+  never write such a value into the code as well. `"pattern"` in the JSON selects the shader part
+  (`COAT_PATTERNS`, `FLOOR_PATTERNS`).
+- **Below the translucent floor** lies the shadow (outback: `robot_root` flattened along the light) or the
+  reflection (jungle: a mirrored instance of `robot_root`). `update_paw_prints()` passes the paw prints to
+  the floor. `create_grass()` builds the tufts as tiles, so that Panda3D only draws the visible ones, and
+  projects their shadows itself.
 
 ### Simulation step
 

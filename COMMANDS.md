@@ -5,8 +5,14 @@
 | Command | Effect | Default |
 |---|---|---|
 | `./run.bash` | Clears the terminal, generates a jump trajectory and starts the simulation. Overwrites `go2_jump.json` | jump distance 0.3 m |
-| `uv run go2sim` | Starts the simulation with the existing `go2_jump.json` | – |
+| `uv run go2sim` | Starts the simulation with the existing `go2_jump.json` | see below |
 | `uv run go2jump` | Generates the jump trajectory | see below |
+
+## Options of `go2sim`
+
+| Option | Effect | Default |
+|---|---|---|
+| `--set` | Design of the robot and the floor: the name of a file in `design/sets/`, e.g. `australia` or `avatar` | `australia` |
 
 ## Options of `go2jump`
 

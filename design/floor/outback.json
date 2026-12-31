@@ -1,7 +1,7 @@
 {
   "name": "outback",
   "description": "Red earth of the Australian outback with wind ripples, stones, standing tufts of dry grass and paw prints",
-  "source": "src/go2sim/renderer.py: FLOORS, SHADOW_COLOR, OUTBACK_SHADER, GRASS_* and create_grass()",
+  "pattern": "outback",
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds; frequencies: noise cells per meter",
   "colors": {
     "background": [
@@ -97,7 +97,6 @@
     "wind_sway": 0.012
   },
   "paw_prints": {
-    "count": 24,
     "duration": 4.0,
     "darkening": 0.38,
     "inner_radius": 0.022,

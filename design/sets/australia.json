@@ -2,9 +2,5 @@
   "name": "australia",
   "description": "Dingo on the red earth of the Australian outback",
   "dog": "../dog/dingo.json",
-  "floor": "../floor/outback.json",
-  "settings": {
-    "COAT": "dingo",
-    "FLOOR": "outback"
-  }
+  "floor": "../floor/outback.json"
 }

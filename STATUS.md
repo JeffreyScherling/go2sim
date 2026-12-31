@@ -1,5 +1,5 @@
 # Status
-2026_12_30 74f714c
+2026_12_30 f1662a8
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -12,7 +12,7 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
 - The gallop did not fall in 100 runs of 12 s with random motion at the start (half of them with a side
   push of 100 N for 0.1 s), nor in 100 changes to standing, turning, jumping or lying down.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
-- Automated tests cover gaits, lying down, standing up, jump and trajectory generation.
+- Automated tests cover gaits, lying down, standing up, jump, trajectory generation and design sets.
 - The simulation step without rendering runs about 13 times faster than real time.
 
 ## Open
@@ -35,11 +35,10 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   the legs were replaced (2026-12-30).
 - At landing the center of mass is 34 cm behind the front paws (39 cm before 2026-12-31), so they carry
   more weight. Moving it further forward kept the rear paws from reaching under the body.
-- The robot has the sandy coat of a dingo with a light belly, muzzle and socks (since 2026-12-31). The
-  constant `COAT` in `renderer.py` switches to blue-green striped skin with green glowing lines.
-- The floor is the red earth of the Australian outback with stones, standing tufts of dry grass, shadows
-  and paw prints that fade within 4 s (since 2026-12-31). The grass is only visual, without physics. The constant `FLOOR` in `renderer.py` switches to a
-  dark forest floor with glowing veins and paw prints, inspired by the film Avatar.
+- The look comes from the design sets in `design/sets/`, each a coat plus a floor (since 2026-12-31). The JSON
+  files are the only place for colors and patterns. `australia` (default): dingo on red outback earth with
+  stones, grass, shadows and paw prints. `avatar`: blue-green striped robot on a glowing forest floor,
+  inspired by the film Avatar. The grass is only visual, without physics.
 - The rubber of the paws is about 1.8 times stiffer than the MuJoCo default (since 2026-12-31): it sinks
   in up to 22 mm instead of 28 mm in the gallop, which costs about 8 % speed.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,

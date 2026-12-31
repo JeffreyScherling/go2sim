@@ -14,14 +14,14 @@ from yourdfpy import URDF
 
 from .robot_model import *
 from .renderer import (
-    BACKGROUND_COLOR,
-    GLOW_COLOR,
     PAW_PRINT_COUNT,
     TEXT_COLOR,
     create_floor,
     create_panda_mesh,
+    create_robot_root,
     mujoco_body_matrix,
 )
+from .design import DEFAULT_SET, load_set
 from .gait import GaitMixin
 from .ui import UIMixin
 from .renderer import RendererMixin
@@ -37,10 +37,12 @@ class Go2Simulation(
     RendererMixin,
 ):
 
-    def __init__(self):
+    def __init__(self, design_set=DEFAULT_SET):
+        self.dog_design, self.floor_design = load_set(design_set)
+
         super().__init__()
 
-        self.setBackgroundColor(*BACKGROUND_COLOR, 1)
+        self.setBackgroundColor(*self.floor_design["colors.background"], 1)
         self.disableMouse()
 
         create_mjcf()
@@ -71,7 +73,7 @@ class Go2Simulation(
         )
 
         self.scene = self.robot.scene
-        self.robot_root = self.render.attachNewNode("Go2Root")
+        self.robot_root = create_robot_root(self.render, self.dog_design)
 
         self.mesh_nodes = {}
         self.mesh_offsets = {}
@@ -93,6 +95,7 @@ class Go2Simulation(
                 mesh,
                 self.robot_root,
                 self.model.body(body_id).name,
+                self.dog_design,
             )
 
             body_transform = mujoco_body_matrix(self.data, body_id)
@@ -377,6 +380,7 @@ class Go2Simulation(
             self.render,
             self.robot_root,
             FLOOR_Z,
+            self.floor_design,
         )
 
         self.camera_distance = math.sqrt(
@@ -427,7 +431,7 @@ class Go2Simulation(
             text="BEWEGUNGSART: SCHRITT  |  F2: WECHSELN",
             pos=(0.0, 0.96),
             scale=0.045,
-            fg=(*GLOW_COLOR, 1.0),
+            fg=(*self.dog_design["colors.title"], 1.0),
             align=2,
             mayChange=True,
         )

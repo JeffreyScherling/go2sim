@@ -8,6 +8,7 @@ files=(
     __init__.py
     robot_model.py
     controller.py
+    design.py
     gait.py
     renderer.py
     ui.py

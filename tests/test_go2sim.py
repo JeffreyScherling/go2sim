@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from panda3d.core import loadPrcFileData
 
-from go2sim import controller, generate_jump, robot_model
+from go2sim import controller, design, generate_jump, renderer, robot_model
 
 loadPrcFileData("", "window-type none\naudio-library-name null")
 
@@ -413,3 +413,30 @@ def test_paw_prints_light_up_and_fade(standing):
     sim.foot_forces = dict.fromkeys(sim.foot_forces, 0.0)
     sim.update_paw_prints(10.0)
     assert (sim.paw_prints[:, 2] == 1.0).all()
+
+
+@pytest.mark.parametrize("name", design.available_sets())
+def test_design_set_has_all_values(name):
+    """Every @path@ in the shaders exists in the JSON files of the set."""
+    dog, floor = design.load_set(name)
+    sources = [
+        dog.glsl(renderer.choose_pattern(dog, renderer.COAT_PATTERNS)),
+        dog.glsl(renderer.ROBOT_MAIN),
+        floor.glsl(renderer.choose_pattern(floor, renderer.FLOOR_PATTERNS)),
+    ]
+    assert not any("@" in source for source in sources)
+    for color in ("shell", "joint", "black_parts", "title"):
+        assert len(dog[f"colors.{color}"]) == 3
+    assert floor["paw_prints.duration"] > 0
+
+
+def test_unknown_design_set_names_the_available_ones():
+    with pytest.raises(ValueError, match=design.DEFAULT_SET):
+        design.load_set("missing")
+
+
+def test_missing_design_value_names_file_and_key(tmp_path):
+    path = tmp_path / "floor.json"
+    path.write_text('{"colors": {}}')
+    with pytest.raises(KeyError, match="floor.json.*colors.earth"):
+        design.Design(path).glsl("@colors.earth@")
