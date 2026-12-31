@@ -1,5 +1,5 @@
 # Status
-2026_12_30 84408f8
+2026_12_30 fd239b2
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -35,8 +35,10 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   the legs were replaced (2026-12-30).
 - At landing the center of mass is 34 cm behind the front paws (39 cm before 2026-12-31), so they carry
   more weight. Moving it further forward kept the rear paws from reaching under the body.
-- The robot is graphite with subtle pink glowing lines on a gray reflecting floor in a lit room (since 2026-12-31); it
-  replaced the Dalmatian coat and the lawn.
+- The robot has the sandy coat of a dingo with a light belly, muzzle and socks (since 2026-12-31). The
+  constant `COAT` in `renderer.py` switches to blue-green striped skin with green glowing lines.
+- The dark forest floor with glowing veins and blossoms is inspired by the film Avatar (since 2026-12-31).
+  It lights up under the paws, and the prints fade within 2.5 s. It replaced gray tiles in a lit room.
 - The rubber of the paws is about 1.8 times stiffer than the MuJoCo default (since 2026-12-31): it sinks
   in up to 22 mm instead of 28 mm in the gallop, which costs about 8 % speed.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,

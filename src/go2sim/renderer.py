@@ -9,31 +9,45 @@ from panda3d.core import (
     GeomVertexFormat,
     GeomVertexWriter,
     LMatrix4f,
+    PTA_LVecBase4f,
+    LVecBase4f,
     Shader,
     TransparencyAttrib,
 )
 
 
 # ------------------------------------------------------------
-# Farben: Graphit mit dezent pinken Leuchtlinien in einem hellen Raum
+# Farben des Hundes (waehlbares Fell) und des leuchtenden Waldbodens
 # ------------------------------------------------------------
 
-BACKGROUND_COLOR = (0.342, 0.356, 0.387)
-FLOOR_COLOR = (0.212, 0.221, 0.243)
-GLOW_COLOR = (0.90, 0.44, 0.66)
-NEON_WHITE = (0.72, 0.80, 0.90)
+BACKGROUND_COLOR = (0.075, 0.135, 0.19)
+FLOOR_COLOR = (0.045, 0.105, 0.12)
+PLANT_COLOR = (0.62, 0.36, 0.95)
+BLOSSOM_COLOR = (0.10, 0.78, 0.85)
 TEXT_COLOR = (0.94, 0.95, 0.97, 1.0)
 
-SHELL_COLOR = (0.46, 0.47, 0.50)
-JOINT_COLOR = (0.20, 0.21, 0.23)
 BLACK_COLOR = (0.03, 0.03, 0.035)
+
+# Fell des Hundes: "dingo" oder "avatar"
+COAT = "dingo"
+
+# Je Fell: helle und mittlere Teile des Modells, Leuchtlinien und Titel
+COATS = {
+    "dingo": ((0.60, 0.41, 0.24), (0.55, 0.37, 0.21), (0.93, 0.66, 0.36)),
+    "avatar": ((0.13, 0.44, 0.66), (0.07, 0.34, 0.40), (0.25, 0.95, 0.68)),
+}
+SHELL_COLOR, JOINT_COLOR, GLOW_COLOR = COATS[COAT]
 
 # Leuchtlinien je Koerperteil, siehe ROBOT_SHADER
 GLOW_PARTS = {"trunk": 1, "hip": 2, "thigh": 3, "calf": 4}
 
+# Pfotenabdruecke: Anzahl (auch im FLOOR_SHADER) und Leuchtdauer in s
+PAW_PRINT_COUNT = 24
+PAW_PRINT_DURATION = 2.5
+
 
 # ------------------------------------------------------------
-# Roboter-Shader: Metall mit leuchtenden Linien
+# Roboter-Shader: Dingofell oder gestreifte Haut mit Leuchtlinien
 # ------------------------------------------------------------
 
 ROBOT_SHADER = Shader.make(
@@ -67,6 +81,7 @@ ROBOT_SHADER = Shader.make(
     uniform vec3 baseColor;
     uniform vec3 glowColor;
     uniform int part;
+    uniform bool dingo;
 
     in vec3 localPosition;
     in vec3 worldPosition;
@@ -120,6 +135,68 @@ ROBOT_SHADER = Shader.make(
         return g;
     }
 
+    float hash(vec3 p) {
+        p = fract(p * 0.1031);
+        p += dot(p, p.zyx + 31.32);
+        return fract((p.x + p.y) * p.z);
+    }
+
+    float noise(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        vec2 e = vec2(0.0, 1.0);
+        return mix(
+            mix(mix(hash(i), hash(i + e.yxx), f.x),
+                mix(hash(i + e.xyx), hash(i + e.yyx), f.x), f.y),
+            mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x),
+                mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y),
+            f.z
+        );
+    }
+
+    // Dunkle, unregelmaessige Querstreifen, am Bein entlang y
+    float stripes(vec3 p) {
+        float along = part >= 3 ? p.y : p.x;
+        float v = sin(along * 150.0 + 5.0 * noise(p * 28.0));
+        return smoothstep(0.35, 1.05, v + 0.9 * noise(p * 45.0 + 9.0) - 0.45);
+    }
+
+    // Kleine Leuchtpunkte auf der Haut
+    float dots(vec3 p) {
+        vec3 cell = floor(p / 0.017);
+        float h = hash(cell + 50.0);
+        vec3 center = (cell + 0.3 + 0.4 * vec3(h, fract(h * 7.0), fract(h * 13.0)))
+            * 0.017;
+        return step(0.72, h)
+            * (1.0 - smoothstep(0.0016, 0.0026, length(p - center)));
+    }
+
+    // Sandfarbenes Fell, dunkler Ruecken, helle Unterseite und Pfoten
+    vec3 dingoFur(vec3 p, vec3 fur) {
+        vec3 cream = vec3(0.84, 0.74, 0.58);
+        float n = noise(p * 40.0) - 0.5;
+        float light = 0.0;
+
+        // Kurze Haare: feines, in die Laenge gezogenes Rauschen
+        vec3 hair = part >= 3 ? p * vec3(1100.0, 450.0, 1100.0)
+            : p * vec3(450.0, 1100.0, 1100.0);
+        fur *= (0.90 + 0.20 * noise(hair)) * (0.90 + 0.20 * noise(p * 22.0));
+
+        if (part == 1) {
+            fur *= 1.0 - 0.35 * smoothstep(0.03, 0.09, p.y + 0.02 * n);
+            // Bauch und Schnauze
+            light = 1.0 - smoothstep(-0.055, -0.025, p.y + 0.03 * n);
+            light = max(light, smoothstep(0.285, 0.305, p.x + 0.02 * n)
+                * (1.0 - smoothstep(0.02, 0.05, p.y)));
+        } else if (part == 4) {
+            // Helle Socken
+            light = 1.0 - smoothstep(-0.150, -0.105, p.y + 0.05 * n);
+        }
+
+        return mix(fur, cream * (0.92 + 0.16 * noise(hair)), light);
+    }
+
     void main() {
         vec3 view = normalize(p3d_ViewMatrixInverse[3].xyz - worldPosition);
         vec3 normal = normalize(worldNormal);
@@ -140,11 +217,22 @@ ROBOT_SHADER = Shader.make(
         );
         float rim = pow(1.0 - max(dot(normal, view), 0.0), 3.0);
 
-        vec3 color = baseColor * diffuse
+        // Schwarze Teile haben kein Muster
+        float skin = step(0.10, max(baseColor.r, baseColor.b));
+        vec3 surface = baseColor * (1.0 - 0.38 * skin * stripes(localPosition));
+
+        if (dingo) {
+            surface = mix(baseColor, dingoFur(localPosition, baseColor), skin);
+            // Fell glaenzt kaum
+            shine *= 0.15;
+        }
+
+        vec3 color = surface * diffuse
             + vec3(0.30, 0.32, 0.36) * shine
             + vec3(0.10, 0.12, 0.15) * rim;
 
-        float g = glow(localPosition);
+        float g = dingo ? 0.0
+            : glow(localPosition) + 0.85 * skin * dots(localPosition);
         color = mix(color, glowColor, clamp(g, 0.0, 1.0));
 
         fragColor = vec4(color, 1.0);
@@ -154,7 +242,7 @@ ROBOT_SHADER = Shader.make(
 
 
 # ------------------------------------------------------------
-# Boden-Shader: dunkle Fliesen mit leuchtenden Fugen
+# Boden-Shader: Waldboden mit leuchtenden Adern, Blueten und Abdruecken
 # ------------------------------------------------------------
 
 FLOOR_SHADER = Shader.make(
@@ -180,46 +268,104 @@ FLOOR_SHADER = Shader.make(
     #version 130
 
     uniform mat4 p3d_ViewMatrixInverse;
+    uniform float osg_FrameTime;
     uniform vec3 backgroundColor;
     uniform vec3 floorColor;
-    uniform vec3 lineColor;
-    uniform vec3 glowColor;
+    uniform vec3 plantColor;
+    uniform vec3 blossomColor;
+
+    // Pfotenabdruecke: x, y, Alter (0 bis 1), Staerke
+    uniform vec4 pawPrints[24];
 
     in vec3 worldPosition;
 
     out vec4 fragColor;
 
-    // Fugen im Abstand size, unabhaengig von der Entfernung glatt
-    float grid(vec2 p, float size, float width) {
-        vec2 d = abs(fract(p / size - 0.5) - 0.5) * size;
-        vec2 aa = fwidth(p);
-        vec2 l = (1.0 - smoothstep(vec2(width), vec2(width) + 1.5 * aa, d))
-            * clamp(2.0 * width / aa, 0.0, 1.0);
-        return max(l.x, l.y);
+    vec2 hash(vec2 p) {
+        vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.xx + q.yz) * q.zy);
     }
 
-    float halo(vec2 p, float size) {
-        vec2 d = abs(fract(p / size - 0.5) - 0.5) * size;
-        return exp(-min(d.x, d.y) / 0.035);
+    float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+            mix(hash(i).x, hash(i + vec2(1.0, 0.0)).x, f.x),
+            mix(hash(i + vec2(0.0, 1.0)).x, hash(i + vec2(1.0, 1.0)).x, f.x),
+            f.y
+        );
+    }
+
+    float moss(vec2 p) {
+        return 0.5 * noise(p) + 0.3 * noise(p * 2.3 + 7.0)
+            + 0.2 * noise(p * 5.1 + 19.0);
+    }
+
+    // Adern: Linien, an denen das Rauschen den Wert 0.5 hat
+    float veins(vec2 p, float width) {
+        float d = abs(noise(p) + 0.25 * noise(p * 2.7) - 0.62);
+        float aa = fwidth(d) + 0.0001;
+        float line = (1.0 - smoothstep(width, width + 1.5 * aa, d))
+            * clamp(2.0 * width / aa, 0.0, 1.0);
+        return line + 0.22 * exp(-d / (4.0 * width));
+    }
+
+    // Leuchtende Blueten: je Feld ein Punkt an zufaelliger Stelle
+    vec2 blossoms(vec2 p, float size) {
+        vec2 cell = floor(p / size);
+        vec2 h = hash(cell);
+        vec2 center = (cell + 0.2 + 0.6 * h) * size;
+        float d = length(p - center);
+        float radius = size * (0.02 + 0.04 * h.y);
+        float pulse = 0.7 + 0.3 * sin(osg_FrameTime * (0.6 + h.x) + 40.0 * h.y);
+        float light = 1.0 - smoothstep(radius, radius + fwidth(d) + 0.002, d);
+        light += 0.35 * exp(-d / (2.0 * radius));
+        // Am Rand des Feldes auslaufen, sonst waeren Kanten sichtbar
+        light *= 1.0 - smoothstep(0.12 * size, 0.20 * size, d);
+        return vec2(light * pulse * step(0.45, h.x), h.y);
     }
 
     void main() {
         vec2 p = worldPosition.xy;
         float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
 
-        float white = grid(p, 0.5, 0.0015);
-        float glowing = 0.55 * grid(p, 2.0, 0.0018);
+        float m = moss(p * 3.0);
+        float fine = noise(p * 60.0);
+        vec3 color = floorColor * (0.45 + 1.0 * m + 0.35 * fine * m);
 
-        vec3 color = floorColor
-            + 0.16 * white * lineColor
-            + 0.025 * halo(p, 2.0) * glowColor;
-        color = mix(color, glowColor, glowing);
+        // Lichtwellen laufen langsam durch die Adern
+        float wave = 0.65 + 0.35 * sin(
+            6.0 * noise(p * 0.7) + 1.5 * p.x - 0.9 * osg_FrameTime
+        );
+        color += plantColor * wave
+            * (0.50 * veins(p * 1.1, 0.008) + 0.22 * veins(p * 3.1 + 5.0, 0.012));
 
-        float fade = exp(-dist * 0.10);
-        color = mix(backgroundColor, color, fade);
+        vec2 big = blossoms(p, 0.55);
+        vec2 small = blossoms(p + 3.7, 0.21);
+        color += 0.85 * big.x * mix(plantColor, blossomColor, step(0.4, big.y));
+        color += 0.60 * small.x * mix(plantColor, blossomColor, small.y);
+
+        // Unter den Pfoten leuchtet der Boden auf, ein Ring breitet sich aus
+        float steps = 0.0;
+        for (int i = 0; i < 24; i++) {
+            vec4 paw = pawPrints[i];
+            float d = length(p - paw.xy);
+            float rest = paw.w * (1.0 - paw.z) * (1.0 - paw.z);
+            float ring = d - 0.04 - 0.30 * paw.z;
+            // Groesster Wert statt Summe, damit Abdruecke getrennt bleiben
+            steps = max(steps, rest * (
+                (0.4 + 0.9 * m) * exp(-d * d / 0.0035)
+                + 0.45 * m * exp(-ring * ring / 0.0004)
+            ));
+        }
+        color += steps * plantColor;
+
+        color = mix(backgroundColor, color, exp(-dist * 0.10));
 
         // Durchscheinend: darunter liegt das Spiegelbild des Hundes.
-        fragColor = vec4(color, max(0.72, glowing));
+        fragColor = vec4(color, 0.85);
     }
     """,
 )
@@ -299,6 +445,7 @@ def create_panda_mesh(mesh, parent, body_name):
     model.setShader(ROBOT_SHADER)
     model.setShaderInput("baseColor", base_color(mesh))
     model.setShaderInput("glowColor", GLOW_COLOR)
+    model.setShaderInput("dingo", COAT == "dingo")
     model.setShaderInput(
         "part",
         GLOW_PARTS.get(body_name.split("_")[-1], 0),
@@ -323,8 +470,8 @@ def create_floor(parent, robot_root, height):
     floor.setShader(FLOOR_SHADER)
     floor.setShaderInput("backgroundColor", BACKGROUND_COLOR)
     floor.setShaderInput("floorColor", FLOOR_COLOR)
-    floor.setShaderInput("lineColor", NEON_WHITE)
-    floor.setShaderInput("glowColor", GLOW_COLOR)
+    floor.setShaderInput("plantColor", PLANT_COLOR)
+    floor.setShaderInput("blossomColor", BLOSSOM_COLOR)
 
     # Derselbe Hund noch einmal, am Boden gespiegelt
     mirror = parent.attachNewNode("mirror")
@@ -380,3 +527,30 @@ class RendererMixin:
             node.setMat(
                 to_panda_matrix(mesh_transform)
             )
+
+    def update_paw_prints(self, dt):
+        """Laesst den Boden dort leuchten, wo eine Pfote aufsetzt."""
+        self.paw_prints[:, 2] = np.minimum(
+            self.paw_prints[:, 2] + dt / PAW_PRINT_DURATION, 1.0
+        )
+
+        for leg, geom_id in self.foot_geom_ids.items():
+            if self.foot_forces[leg] < 5.0:
+                self.paw_print_index[leg] = None
+                continue
+
+            if self.paw_print_index[leg] is None:
+                # Der aelteste Abdruck wird ueberschrieben.
+                self.paw_print_index[leg] = int(
+                    np.argmax(self.paw_prints[:, 2])
+                )
+
+            x, y = self.data.geom_xpos[geom_id][:2]
+            self.paw_prints[self.paw_print_index[leg]] = (x, y, 0.0, 1.0)
+
+        self.floor.setShaderInput(
+            "pawPrints",
+            PTA_LVecBase4f(
+                [LVecBase4f(*map(float, paw)) for paw in self.paw_prints]
+            ),
+        )

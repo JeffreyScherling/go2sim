@@ -16,6 +16,7 @@ from .robot_model import *
 from .renderer import (
     BACKGROUND_COLOR,
     GLOW_COLOR,
+    PAW_PRINT_COUNT,
     TEXT_COLOR,
     create_floor,
     create_panda_mesh,
@@ -186,6 +187,20 @@ class Go2Simulation(
             body_id: leg
             for leg, body_id in self.foot_body_ids.items()
         }
+
+        # Kugel am Ende jedes Beins
+        self.foot_geom_ids = {
+            leg: next(
+                i for i in range(self.model.ngeom)
+                if self.model.geom_bodyid[i] == body_id
+                and self.model.geom_type[i] == mujoco.mjtGeom.mjGEOM_SPHERE
+            )
+            for leg, body_id in self.foot_body_ids.items()
+        }
+
+        # Leuchtende Abdruecke im Boden: x, y, Alter (0 bis 1), Staerke
+        self.paw_prints = np.tile((0.0, 0.0, 1.0, 0.0), (PAW_PRINT_COUNT, 1))
+        self.paw_print_index = dict.fromkeys(self.foot_body_ids)
 
         self.foot_forces = {
             leg: 0.0 for leg in FOOT_LEGS
@@ -1025,6 +1040,7 @@ class Go2Simulation(
             self.sim_accumulator -= sim_dt
 
         self.update_rendering()
+        self.update_paw_prints(dt)
 
         mujoco.mj_rnePostConstraint(
             self.model,

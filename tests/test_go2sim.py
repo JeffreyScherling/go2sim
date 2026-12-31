@@ -400,3 +400,16 @@ def test_camera_glides_along(standing):
     standing.run(0.5)
     sim.move_camera(0.02)
     assert (sim.camera_position == camera[-1]).all()
+
+
+@needs_model
+def test_paw_prints_light_up_and_fade(standing):
+    sim = standing.sim
+    sim.update_paw_prints(0.01)
+    lit = sim.paw_prints[sim.paw_prints[:, 2] == 0.0]
+    feet = [sim.data.geom_xpos[i][:2] for i in sim.foot_geom_ids.values()]
+    assert sorted(map(tuple, lit[:, :2])) == sorted(map(tuple, feet))
+
+    sim.foot_forces = dict.fromkeys(sim.foot_forces, 0.0)
+    sim.update_paw_prints(10.0)
+    assert (sim.paw_prints[:, 2] == 1.0).all()

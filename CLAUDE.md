@@ -27,8 +27,10 @@ Update `STATUS.md` in the same commit when something important changes.
   never edit the MJCF by hand. `yourdfpy` loads the URDF meshes separately; each mesh is attached
   to a MuJoCo body with a fixed offset computed at start.
 - **The look is made of shaders** (`renderer.py`), without textures or Panda3D lights. All colors are
-  constants at the top. `ROBOT_SHADER` draws the glowing lines from the local mesh coordinates of each
-  body part (`GLOW_PARTS`); the reflection is a second, mirrored instance of `robot_root`.
+  constants at the top. `ROBOT_SHADER` draws the coat (`COAT`: dingo fur, or stripes with glowing lines) from the local mesh coordinates of each
+  body part (`GLOW_PARTS`); the reflection is a second, mirrored instance of `robot_root`. `FLOOR_SHADER`
+  computes the forest floor from noise; `update_paw_prints()` passes it the glowing paw prints. Its array
+  size must match `PAW_PRINT_COUNT`.
 
 ### Simulation step
 
