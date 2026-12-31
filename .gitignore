@@ -18,3 +18,7 @@ wheels/
 
 # Rendered images of the third-party robot model
 /pictures/
+
+# Index files of ctags
+/tags
+/tags.*
