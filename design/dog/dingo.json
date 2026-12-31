@@ -1,0 +1,70 @@
+{
+  "name": "dingo",
+  "description": "Sandy dingo coat with a darker back and a light belly, muzzle and socks",
+  "source": "src/go2sim/renderer.py: COATS and dingoFur()",
+  "units": "colors: RGB from 0 to 1; positions: meters in the local mesh coordinates (x forward, y up, z sideways)",
+  "colors": {
+    "shell": [
+      0.6,
+      0.41,
+      0.24
+    ],
+    "joint": [
+      0.55,
+      0.37,
+      0.21
+    ],
+    "light_fur": [
+      0.84,
+      0.74,
+      0.58
+    ],
+    "black_parts": [
+      0.03,
+      0.03,
+      0.035
+    ],
+    "title": [
+      0.93,
+      0.66,
+      0.36
+    ]
+  },
+  "back": {
+    "part": "trunk",
+    "darkening": 0.35,
+    "y_from": 0.03,
+    "y_to": 0.09,
+    "edge_noise": 0.02
+  },
+  "belly": {
+    "part": "trunk",
+    "light_below_y": -0.055,
+    "fur_above_y": -0.025,
+    "edge_noise": 0.03
+  },
+  "muzzle": {
+    "part": "trunk",
+    "fur_below_x": 0.285,
+    "light_above_x": 0.305,
+    "light_below_y": 0.02,
+    "fur_above_y": 0.05,
+    "edge_noise": 0.02
+  },
+  "socks": {
+    "part": "calf",
+    "light_below_y": -0.15,
+    "fur_above_y": -0.105,
+    "edge_noise": 0.05
+  },
+  "hair": {
+    "frequency_along": 450,
+    "frequency_across": 1100,
+    "contrast": 0.2,
+    "contrast_light_fur": 0.16,
+    "patch_frequency": 22,
+    "patch_contrast": 0.2
+  },
+  "shine": 0.15,
+  "glowing_lines": false
+}
