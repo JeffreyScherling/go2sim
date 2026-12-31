@@ -418,7 +418,7 @@ def test_paw_prints_light_up_and_fade(standing):
 @pytest.mark.parametrize("name", design.available_sets())
 def test_design_set_has_all_values(name):
     """Every @path@ in the shaders exists in the JSON files of the set."""
-    dog, floor = design.load_set(name)
+    dog, floor, sky = design.load_set(name)
     sources = [
         dog.glsl(renderer.choose_pattern(dog, renderer.COAT_PATTERNS)),
         dog.glsl(renderer.ROBOT_MAIN),
@@ -428,6 +428,9 @@ def test_design_set_has_all_values(name):
     for color in ("shell", "joint", "black_parts", "title"):
         assert len(dog[f"colors.{color}"]) == 3
     assert floor["paw_prints.duration"] > 0
+    if sky is not None:
+        assert "@" not in sky.glsl(renderer.SKY_FRAGMENT)
+        assert floor["colors.background"] == sky["colors.horizon"]
 
 
 def test_unknown_design_set_names_the_available_ones():

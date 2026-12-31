@@ -1,4 +1,4 @@
-"""Laedt Fell und Boden aus den JSON-Dateien in design/."""
+"""Laedt Fell, Boden und Himmel aus den JSON-Dateien in design/."""
 
 import json
 import re
@@ -50,14 +50,25 @@ def available_sets():
 
 
 def load_set(name):
-    """Fell und Boden des Sets. Die Pfade gelten ab der Datei des Sets."""
+    """Hund, Boden und Himmel des Sets, ohne Himmel ist der letzte Wert None.
+
+    Die Pfade gelten ab der Datei des Sets.
+    """
     if name not in available_sets():
         raise ValueError(
             f"Set '{name}' gibt es nicht, vorhanden: "
             + ", ".join(available_sets())
         )
     design_set = Design(SETS_DIR / f"{name}.json")
-    return tuple(
-        Design((SETS_DIR / design_set[part]).resolve())
-        for part in ("dog", "floor")
-    )
+
+    def part(key):
+        return Design((SETS_DIR / design_set[key]).resolve())
+
+    dog, floor = part("dog"), part("floor")
+    sky = part("sky") if "sky" in design_set.values else None
+
+    if sky is not None:
+        # Der Boden geht in der Ferne in den Himmel ueber.
+        floor.values["colors"]["background"] = sky["colors.horizon"]
+
+    return dog, floor, sky

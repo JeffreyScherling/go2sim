@@ -1,6 +1,0 @@
-{
-  "name": "avatar",
-  "description": "Blue-green striped dog on the glowing forest floor",
-  "dog": "../dog/avatar.json",
-  "floor": "../floor/dschungle.json"
-}

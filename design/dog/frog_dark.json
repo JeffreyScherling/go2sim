@@ -1,0 +1,66 @@
+{
+  "name": "frog_dark",
+  "description": "Inverted frog: dark blue-green skin with bright stripes, neon purple glowing lines and dots",
+  "pattern": "stripes",
+  "units": "colors: RGB from 0 to 1; positions: meters in the local mesh coordinates (x forward, y up, z sideways)",
+  "colors": {
+    "shell": [
+      0.039,
+      0.132,
+      0.198
+    ],
+    "joint": [
+      0.021,
+      0.102,
+      0.12
+    ],
+    "black_parts": [
+      0.03,
+      0.03,
+      0.035
+    ],
+    "glow": [
+      0.7,
+      0.16,
+      1.0
+    ],
+    "title": [
+      0.7,
+      0.16,
+      1.0
+    ],
+    "patches": [
+      0.8,
+      0.58,
+      0.03
+    ]
+  },
+  "stripes": {
+    "darkening": -2.3,
+    "wave_number": 150,
+    "distortion": 5.0,
+    "distortion_frequency": 28,
+    "edge": [
+      0.35,
+      1.05
+    ]
+  },
+  "dots": {
+    "brightness": 0.85,
+    "cell_size": 0.017,
+    "share_of_cells": 0.28,
+    "radius": [
+      0.0016,
+      0.0026
+    ]
+  },
+  "lines": {
+    "brightness": 1.0
+  },
+  "patches": {
+    "strength": 0.0,
+    "frequency": 21,
+    "coverage": 0.44
+  },
+  "shine": 1.0
+}

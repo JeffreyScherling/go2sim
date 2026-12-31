@@ -1,0 +1,57 @@
+{
+  "name": "night",
+  "description": "Deep dark night sky with a faint Milky Way and stars of different brightness and color",
+  "units": "colors: RGB from 0 to 1; radius: radians; cells: per unit of the view direction",
+  "colors": {
+    "horizon": [
+      0.119,
+      0.133,
+      0.175
+    ],
+    "zenith": [
+      0.0245,
+      0.028,
+      0.049
+    ],
+    "stars_warm": [
+      1.0,
+      0.8,
+      0.6
+    ],
+    "stars_cool": [
+      0.78,
+      0.87,
+      1.0
+    ],
+    "milky_way": [
+      0.62,
+      0.68,
+      0.9
+    ]
+  },
+  "gradient": 0.4,
+  "stars": {
+    "brightness": 1.6,
+    "cells": [
+      24,
+      60,
+      130
+    ],
+    "share_of_cells": 0.5,
+    "radius": [
+      0.0007,
+      0.0015
+    ],
+    "twinkle": 0.3
+  },
+  "milky_way": {
+    "brightness": 0.1,
+    "width": 0.28,
+    "axis": [
+      0.55,
+      0.35,
+      0.6
+    ]
+  },
+  "reflected_stars": 0.0
+}

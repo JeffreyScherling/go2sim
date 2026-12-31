@@ -19,6 +19,7 @@ from .renderer import (
     create_floor,
     create_panda_mesh,
     create_robot_root,
+    create_sky,
     mujoco_body_matrix,
 )
 from .design import DEFAULT_SET, load_set
@@ -38,7 +39,9 @@ class Go2Simulation(
 ):
 
     def __init__(self, design_set=DEFAULT_SET):
-        self.dog_design, self.floor_design = load_set(design_set)
+        self.dog_design, self.floor_design, self.sky_design = load_set(
+            design_set
+        )
 
         super().__init__()
 
@@ -376,6 +379,9 @@ class Go2Simulation(
 
         self.render.setAntialias(AntialiasAttrib.MMultisample)
 
+        if self.sky_design is not None:
+            create_sky(self.render, self.sky_design)
+
         self.floor = create_floor(
             self.render,
             self.robot_root,
@@ -432,6 +438,8 @@ class Go2Simulation(
             pos=(0.0, 0.96),
             scale=0.045,
             fg=(*self.dog_design["colors.title"], 1.0),
+            # Auch auf hellem Boden lesbar
+            shadow=(0.0, 0.0, 0.0, 0.8),
             align=2,
             mayChange=True,
         )

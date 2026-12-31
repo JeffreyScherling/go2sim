@@ -1,0 +1,6 @@
+{
+  "name": "lab",
+  "description": "Dark dog with bright stripes on mirror tiles with white neon lines",
+  "dog": "../dog/frog_dark.json",
+  "floor": "../floor/lab.json"
+}

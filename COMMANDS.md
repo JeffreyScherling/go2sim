@@ -12,7 +12,7 @@
 
 | Option | Effect | Default |
 |---|---|---|
-| `--set` | Design of the robot and the floor: the name of a file in `design/sets/`, e.g. `australia` or `avatar` | `australia` |
+| `--set` | Design of the robot, the floor and the sky: the name of a file in `design/sets/`, e.g. `australia`, `djungle`, `djungle_dark`, `psychedelic_mirror`, `lab`, `dark_lab` or `army_lab` | `australia` |
 
 ## Options of `go2jump`
 

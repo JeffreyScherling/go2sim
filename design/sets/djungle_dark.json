@@ -1,0 +1,6 @@
+{
+  "name": "djungle_dark",
+  "description": "Dark dog with bright stripes on the glowing forest floor",
+  "dog": "../dog/frog_dark.json",
+  "floor": "../floor/psychedelic.json"
+}

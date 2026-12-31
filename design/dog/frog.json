@@ -1,0 +1,66 @@
+{
+  "name": "frog",
+  "description": "Blue-green striped skin with green glowing lines and dots, inspired by the film Avatar",
+  "pattern": "stripes",
+  "units": "colors: RGB from 0 to 1; positions: meters in the local mesh coordinates (x forward, y up, z sideways)",
+  "colors": {
+    "shell": [
+      0.13,
+      0.44,
+      0.66
+    ],
+    "joint": [
+      0.07,
+      0.34,
+      0.4
+    ],
+    "black_parts": [
+      0.03,
+      0.03,
+      0.035
+    ],
+    "glow": [
+      0.25,
+      0.95,
+      0.68
+    ],
+    "title": [
+      0.25,
+      0.95,
+      0.68
+    ],
+    "patches": [
+      0.8,
+      0.58,
+      0.03
+    ]
+  },
+  "stripes": {
+    "darkening": 0.38,
+    "wave_number": 150,
+    "distortion": 5.0,
+    "distortion_frequency": 28,
+    "edge": [
+      0.35,
+      1.05
+    ]
+  },
+  "dots": {
+    "brightness": 0.85,
+    "cell_size": 0.017,
+    "share_of_cells": 0.28,
+    "radius": [
+      0.0016,
+      0.0026
+    ]
+  },
+  "lines": {
+    "brightness": 1.0
+  },
+  "patches": {
+    "strength": 0.0,
+    "frequency": 21,
+    "coverage": 0.44
+  },
+  "shine": 1.0
+}

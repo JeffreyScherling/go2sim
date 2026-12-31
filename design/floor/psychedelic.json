@@ -1,5 +1,5 @@
 {
-  "name": "dschungle",
+  "name": "psychedelic",
   "description": "Dark forest floor with glowing veins, blossoms and paw prints, inspired by the film Avatar",
   "pattern": "jungle",
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds; frequencies: noise cells per meter",

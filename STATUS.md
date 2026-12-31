@@ -1,5 +1,5 @@
 # Status
-2026_12_30 f1662a8
+2026_12_30 cb44af2
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -35,10 +35,15 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   the legs were replaced (2026-12-30).
 - At landing the center of mass is 34 cm behind the front paws (39 cm before 2026-12-31), so they carry
   more weight. Moving it further forward kept the rear paws from reaching under the body.
-- The look comes from the design sets in `design/sets/`, each a coat plus a floor (since 2026-12-31). The JSON
+- The look comes from the design sets in `design/sets/`, each a coat, a floor and optionally a sky (since 2026-12-31). The JSON
   files are the only place for colors and patterns. `australia` (default): dingo on red outback earth with
-  stones, grass, shadows and paw prints. `avatar`: blue-green striped robot on a glowing forest floor,
-  inspired by the film Avatar. The grass is only visual, without physics.
+  stones, grass, shadows and paw prints. `djungle`: blue-green striped robot on a glowing forest floor,
+  inspired by the film Avatar. `djungle_dark`: the same with a dark robot and bright stripes.
+  `psychedelic_mirror`: the dark robot on a mirror. `lab`: the same on mirror tiles with white neon lines.
+  `dark_lab`: like `lab`, with a black and gray robot with neon yellow lines
+  under a night sky with stars and a faint Milky Way.
+  `army_lab`: like `dark_lab`, with large yellow patches instead of the glowing lines.
+  The grass is only visual, without physics.
 - The rubber of the paws is about 1.8 times stiffer than the MuJoCo default (since 2026-12-31): it sinks
   in up to 22 mm instead of 28 mm in the gallop, which costs about 8 % speed.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,

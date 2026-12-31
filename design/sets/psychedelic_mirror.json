@@ -1,0 +1,6 @@
+{
+  "name": "psychedelic_mirror",
+  "description": "Dark dog with bright stripes on a mirror",
+  "dog": "../dog/frog_dark.json",
+  "floor": "../floor/mirror.json"
+}

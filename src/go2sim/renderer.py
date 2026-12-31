@@ -65,6 +65,8 @@ ROBOT_FRAGMENT = """
     uniform int part;
     // 0 bei schwarzen Teilen, sie haben kein Muster
     uniform float skin;
+    // -1 im Spiegelbild, damit es wie das Original beleuchtet ist, sonst 1
+    uniform float flip;
 
     in vec3 localPosition;
     in vec3 worldPosition;
@@ -203,12 +205,22 @@ STRIPES = """
                 length(p - center)));
     }
 
+    // Grosse, unregelmaessige Flecken, auf jedem Koerperteil andere
+    float patches(vec3 p) {
+        vec3 q = p * @patches.frequency@ + 17.0 * float(part);
+        float v = 0.8 * noise(q) + 0.2 * noise(q * 2.7);
+        float limit = 1.0 - @patches.coverage@;
+        return @patches.strength@ * smoothstep(limit - 0.015, limit + 0.015, v);
+    }
+
     vec3 pattern(vec3 p, vec3 color) {
-        return color * (1.0 - @stripes.darkening@ * stripes(p));
+        color *= 1.0 - @stripes.darkening@ * stripes(p);
+        return mix(color, @colors.patches@, patches(p));
     }
 
     vec3 addGlow(vec3 color, vec3 p) {
-        float g = glow(p) + @dots.brightness@ * skin * dots(p);
+        float g = @lines.brightness@ * glow(p)
+            + @dots.brightness@ * skin * dots(p);
         return mix(color, @colors.glow@, clamp(g, 0.0, 1.0));
     }
 
@@ -218,6 +230,8 @@ ROBOT_MAIN = """
     void main() {
         vec3 view = normalize(p3d_ViewMatrixInverse[3].xyz - worldPosition);
         vec3 normal = normalize(worldNormal);
+        view.z *= flip;
+        normal.z *= flip;
 
         if (dot(normal, view) < 0.0) {
             normal = -normal;
@@ -486,6 +500,54 @@ OUTBACK = FLOOR_COMMON + """
     }
 """
 
+
+# ------------------------------------------------------------
+# Spiegel: glatter Boden, auf Wunsch mit leuchtenden Fugen
+# ------------------------------------------------------------
+
+MIRROR = FLOOR_COMMON + """
+    // Leuchtende Fugen zwischen den Fliesen, aus der Ferne geglaettet
+    float tiles(vec2 p) {
+        float width = @tiles.line_width@ / 2.0;
+        vec2 d = abs(fract(p / @tiles.size@ - 0.5) - 0.5) * @tiles.size@;
+        vec2 aa = fwidth(p);
+        vec2 line = (1.0 - smoothstep(vec2(width), vec2(width) + 1.5 * aa, d))
+            * clamp(2.0 * width / aa, 0.0, 1.0);
+        float halo = @tiles.halo@ * exp(-min(d.x, d.y) / @tiles.halo_width@);
+        return @tiles.brightness@ * max(max(line.x, line.y), halo);
+    }
+
+    void main() {
+        vec2 p = worldPosition.xy;
+        float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
+
+        // Das Glas ist vorn getoent und geht hinten in den Raum ueber
+        float fade = exp(-dist * @fade_to_background_per_meter@);
+        vec3 color = mix(@colors.background@, @colors.glass@, fade);
+        float alpha = @opacity@;
+
+        // Licht verblasst mit der Entfernung langsamer als das Glas
+        float line = tiles(p) * pow(fade, 0.25);
+        color = mix(color, @colors.tiles@, line);
+        alpha = mix(alpha, 1.0, line);
+
+        // Unter den Pfoten breitet sich ein Lichtring aus
+        float steps = 0.0;
+        for (int i = 0; i < PAW_PRINT_COUNT; i++) {
+            vec4 paw = pawPrints[i];
+            float rest = paw.w * (1.0 - paw.z) * (1.0 - paw.z);
+            float ring = (length(p - paw.xy) - mix(@paw_prints.ring.start_radius@,
+                @paw_prints.ring.end_radius@, paw.z)) / @paw_prints.ring.width@;
+            steps = max(steps, rest * exp(-ring * ring));
+        }
+        steps *= @paw_prints.ring.brightness@;
+
+        // Durchsichtig: darunter liegt das Spiegelbild des Hundes.
+        fragColor = vec4(mix(color, @colors.paw_prints@, steps),
+            mix(alpha, 1.0, steps));
+    }
+"""
+
 GRASS_VERTEX = """
     #version 130
 
@@ -541,7 +603,120 @@ SHADOW_FRAGMENT = """
 """
 
 # Muster der Boeden, "pattern" in design/floor/
-FLOOR_PATTERNS = {"outback": OUTBACK, "jungle": JUNGLE}
+FLOOR_PATTERNS = {"outback": OUTBACK, "jungle": JUNGLE, "mirror": MIRROR}
+
+
+
+# ------------------------------------------------------------
+# Himmel: Farbverlauf, Sterne und Milchstrasse, bildfuellend hinter allem
+# ------------------------------------------------------------
+
+SKY_VERTEX = """
+    #version 130
+
+    uniform mat4 p3d_ProjectionMatrixInverse;
+    uniform mat4 p3d_ViewMatrixInverse;
+
+    in vec4 p3d_Vertex;
+
+    out vec3 direction;
+
+    void main() {
+        // Die Karte liegt in der xz-Ebene und fuellt das ganze Bild.
+        gl_Position = vec4(p3d_Vertex.xz, 1.0, 1.0);
+        vec4 view = p3d_ProjectionMatrixInverse * gl_Position;
+        direction = mat3(p3d_ViewMatrixInverse) * (view.xyz / view.w);
+    }
+"""
+
+SKY_FRAGMENT = """
+    #version 130
+
+    uniform float osg_FrameTime;
+
+    in vec3 direction;
+
+    out vec4 fragColor;
+
+    vec3 hash(vec3 p) {
+        p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+        p += dot(p, p.yxz + 33.33);
+        return fract((p.xxy + p.yxx) * p.zyx);
+    }
+
+    float noise(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        vec2 e = vec2(0.0, 1.0);
+        return mix(
+            mix(mix(hash(i).x, hash(i + e.yxx).x, f.x),
+                mix(hash(i + e.xyx).x, hash(i + e.yyx).x, f.x), f.y),
+            mix(mix(hash(i + e.xxy).x, hash(i + e.yxy).x, f.x),
+                mix(hash(i + e.xyy).x, hash(i + e.yyy).x, f.x), f.y),
+            f.z
+        );
+    }
+
+    // Dichte der Milchstrasse: ein Band um den Himmel mit dunklen Wolken
+    float milkyWay(vec3 d) {
+        float away = dot(d, normalize(@milky_way.axis@)) / @milky_way.width@;
+        float clouds = 0.55 * noise(d * 5.0) + 0.30 * noise(d * 12.0)
+            + 0.15 * noise(d * 27.0);
+        return exp(-away * away) * smoothstep(0.25, 0.75, clouds);
+    }
+
+    // Eine Lage Sterne, je Feld hoechstens einer
+    vec3 stars(vec3 d, float cells, float share, float pixel) {
+        vec3 cell = floor(d * cells);
+        vec3 h = hash(cell);
+        vec3 k = hash(cell + 71.0);
+        vec3 star = normalize(cell + 0.2 + 0.6 * k);
+        // Nur Sterne, die in ihrem Feld liegen, sonst waeren sie abgeschnitten
+        float there = step(1.0 - share, h.x)
+            * float(all(equal(floor(star * cells), cell)));
+
+        // Viele schwache und wenige helle Sterne
+        float magnitude = 0.06 + 0.94 * pow(h.y, 7.0);
+        float size = mix(@stars.radius.0@, @stars.radius.1@, magnitude);
+        // Kleiner als ein Bildpunkt: gleich gross zeichnen, aber schwaecher
+        float drawn = max(size, 0.75 * pixel);
+        magnitude *= size * size / (drawn * drawn);
+
+        float twinkle = 1.0 - @stars.twinkle@
+            * (0.5 + 0.5 * sin(osg_FrameTime * (2.0 + 4.0 * h.z) + 40.0 * k.x));
+        float r = length(d - star) / drawn;
+        return there * magnitude * twinkle * exp(-r * r)
+            * mix(@colors.stars_warm@, @colors.stars_cool@, sqrt(k.y));
+    }
+
+    void main() {
+        vec3 d = normalize(direction);
+        // Unter dem Horizont gespiegelt: So scheint der Himmel durch einen
+        // durchsichtigen Boden als sein eigenes Spiegelbild. Sterne und
+        // Milchstrasse sind dort nur so hell wie eingestellt.
+        float visible = d.z < 0.0 ? @reflected_stars@ : 1.0;
+        d.z = abs(d.z);
+        float pixel = length(fwidth(d)) * 0.7;
+
+        vec3 color = mix(@colors.horizon@, @colors.zenith@,
+            pow(d.z, @gradient@));
+
+        // Dunst am Horizont schluckt das Licht der Sterne
+        float clear = visible * smoothstep(0.0, 0.35, d.z);
+        float band = milkyWay(d);
+        color += clear * band * @milky_way.brightness@ * @colors.milky_way@;
+
+        float share = @stars.share_of_cells@ * (0.6 + 1.2 * band);
+        color += clear * @stars.brightness@ * (
+            stars(d, @stars.cells.0@, share, pixel)
+            + 0.6 * stars(d.yzx, @stars.cells.1@, share, pixel)
+            + 0.4 * stars(d.zxy, @stars.cells.2@, share, pixel)
+        );
+
+        fragColor = vec4(color, 1.0);
+    }
+"""
 
 
 def make_shader(design, vertex, fragment):
@@ -585,6 +760,8 @@ def surface_name(mesh):
 def create_robot_root(parent, dog):
     """Knoten fuer alle Teile des Hundes, sie erben seinen Shader."""
     root = parent.attachNewNode("Go2Root")
+    # Am Elternknoten, damit das Spiegelbild den Wert aendern kann
+    parent.setShaderInput("flip", 1.0)
     root.setShader(make_shader(
         dog,
         ROBOT_VERTEX,
@@ -747,6 +924,23 @@ def create_shadow(parent, model, height, design):
     shadow.node().setFinal(True)
 
 
+def create_sky(parent, design):
+    maker = CardMaker("sky")
+    maker.setFrame(-1, 1, -1, 1)
+
+    sky = parent.attachNewNode(maker.generate())
+    sky.setShader(make_shader(design, SKY_VERTEX, SKY_FRAGMENT))
+    # Zuerst gezeichnet, alles andere liegt davor
+    sky.setBin("background", 0)
+    sky.setDepthTest(False)
+    sky.setDepthWrite(False)
+    sky.setTwoSided(True)
+    sky.node().setBounds(OmniBoundingVolume())
+    sky.node().setFinal(True)
+
+    return sky
+
+
 def create_floor(parent, robot_root, height, design):
     maker = CardMaker("floor")
     maker.setFrame(-50, 50, -50, 50)
@@ -769,6 +963,7 @@ def create_floor(parent, robot_root, height, design):
     mirror = parent.attachNewNode("mirror")
     mirror.setZ(2.0 * height)
     mirror.setSz(-1.0)
+    mirror.setShaderInput("flip", -1.0)
     robot_root.instanceTo(mirror)
 
     return floor
