@@ -28,9 +28,11 @@ Update `STATUS.md` in the same commit when something important changes.
   to a MuJoCo body with a fixed offset computed at start.
 - **The look is made of shaders** (`renderer.py`), without textures or Panda3D lights. All colors are
   constants at the top. `ROBOT_SHADER` draws the coat (`COAT`: dingo fur, or stripes with glowing lines) from the local mesh coordinates of each
-  body part (`GLOW_PARTS`); the reflection is a second, mirrored instance of `robot_root`. `FLOOR_SHADER`
-  computes the forest floor from noise; `update_paw_prints()` passes it the glowing paw prints. Its array
-  size must match `PAW_PRINT_COUNT`.
+  body part (`GLOW_PARTS`); the reflection is a second, mirrored instance of `robot_root`.
+  `FLOOR` selects the floor: `OUTBACK_SHADER` with a shadow (an instance of `robot_root` flattened along the
+  light) or `JUNGLE_SHADER` with the reflection; both lie below the translucent floor. They share
+  `FLOOR_COMMON`; `update_paw_prints()` passes them the paw prints. The array size and the loops in the
+  shaders must match `PAW_PRINT_COUNT`.
 
 ### Simulation step
 

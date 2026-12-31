@@ -17,13 +17,33 @@ from panda3d.core import (
 
 
 # ------------------------------------------------------------
-# Farben des Hundes (waehlbares Fell) und des leuchtenden Waldbodens
+# Farben: Boden und Fell des Hundes sind waehlbar
 # ------------------------------------------------------------
 
-BACKGROUND_COLOR = (0.075, 0.135, 0.19)
-FLOOR_COLOR = (0.045, 0.105, 0.12)
-PLANT_COLOR = (0.62, 0.36, 0.95)
-BLOSSOM_COLOR = (0.10, 0.78, 0.85)
+# Boden: "outback" oder "dschungle"
+FLOOR = "outback"
+
+# Je Boden: Hintergrund, Boden, Pflanzen (Gras oder Adern), Steine oder
+# Blueten, Dauer der Pfotenabdruecke in s
+FLOORS = {
+    "outback": (
+        (0.66, 0.43, 0.31), (0.56, 0.22, 0.09),
+        (0.52, 0.44, 0.23), (0.62, 0.37, 0.25), 4.0,
+    ),
+    "dschungle": (
+        (0.075, 0.135, 0.19), (0.045, 0.105, 0.12),
+        (0.62, 0.36, 0.95), (0.10, 0.78, 0.85), 2.5,
+    ),
+}
+(
+    BACKGROUND_COLOR,
+    FLOOR_COLOR,
+    PLANT_COLOR,
+    BLOSSOM_COLOR,
+    PAW_PRINT_DURATION,
+) = FLOORS[FLOOR]
+
+SHADOW_COLOR = (0.10, 0.035, 0.02)
 TEXT_COLOR = (0.94, 0.95, 0.97, 1.0)
 
 BLACK_COLOR = (0.03, 0.03, 0.035)
@@ -41,9 +61,8 @@ SHELL_COLOR, JOINT_COLOR, GLOW_COLOR = COATS[COAT]
 # Leuchtlinien je Koerperteil, siehe ROBOT_SHADER
 GLOW_PARTS = {"trunk": 1, "hip": 2, "thigh": 3, "calf": 4}
 
-# Pfotenabdruecke: Anzahl (auch im FLOOR_SHADER) und Leuchtdauer in s
+# Anzahl der Pfotenabdruecke, auch in FLOOR_COMMON
 PAW_PRINT_COUNT = 24
-PAW_PRINT_DURATION = 2.5
 
 
 # ------------------------------------------------------------
@@ -242,13 +261,10 @@ ROBOT_SHADER = Shader.make(
 
 
 # ------------------------------------------------------------
-# Boden-Shader: Waldboden mit leuchtenden Adern, Blueten und Abdruecken
+# Boden-Shader: gemeinsamer Teil
 # ------------------------------------------------------------
 
-FLOOR_SHADER = Shader.make(
-    Shader.SL_GLSL,
-
-    vertex="""
+FLOOR_VERTEX = """
     #version 130
 
     uniform mat4 p3d_ModelViewProjectionMatrix;
@@ -262,9 +278,9 @@ FLOOR_SHADER = Shader.make(
         worldPosition = (p3d_ModelMatrix * p3d_Vertex).xyz;
         gl_Position = p3d_ModelViewProjectionMatrix * p3d_Vertex;
     }
-    """,
+"""
 
-    fragment="""
+FLOOR_COMMON = """
     #version 130
 
     uniform mat4 p3d_ViewMatrixInverse;
@@ -303,6 +319,17 @@ FLOOR_SHADER = Shader.make(
             + 0.2 * noise(p * 5.1 + 19.0);
     }
 
+"""
+
+
+# ------------------------------------------------------------
+# Dschungel: Waldboden mit leuchtenden Adern, Blueten und Abdruecken
+# ------------------------------------------------------------
+
+JUNGLE_SHADER = Shader.make(
+    Shader.SL_GLSL,
+    vertex=FLOOR_VERTEX,
+    fragment=FLOOR_COMMON + """
     // Adern: Linien, an denen das Rauschen den Wert 0.5 hat
     float veins(vec2 p, float width) {
         float d = abs(noise(p) + 0.25 * noise(p * 2.7) - 0.62);
@@ -366,6 +393,119 @@ FLOOR_SHADER = Shader.make(
 
         // Durchscheinend: darunter liegt das Spiegelbild des Hundes.
         fragColor = vec4(color, 0.85);
+    }
+    """,
+)
+
+
+# ------------------------------------------------------------
+# Outback: rote Erde mit Windrippeln, Steinen und Grasbuescheln
+# ------------------------------------------------------------
+
+OUTBACK_SHADER = Shader.make(
+    Shader.SL_GLSL,
+    vertex=FLOOR_VERTEX,
+    fragment=FLOOR_COMMON + """
+    // Steine: je Feld hoechstens einer, x: Flaeche, y: Licht, z: Schatten
+    vec3 stones(vec2 p, float size) {
+        vec2 cell = floor(p / size);
+        vec2 h = hash(cell);
+        vec2 q = p - (cell + 0.3 + 0.4 * h) * size;
+        float radius = size * (0.05 + 0.10 * h.y);
+        float edge = radius * (0.75 + 0.5 * noise(q / radius * 1.3 + 90.0 * h));
+        float aa = fwidth(p.x) + fwidth(p.y);
+        float there = step(0.68, h.x);
+        float d = length(q);
+        float shade = length(q - vec2(-0.35, 0.5) * radius);
+        return there * vec3(
+            1.0 - smoothstep(edge - aa, edge + aa, d),
+            clamp(0.5 + 0.5 * dot(q / radius, vec2(0.55, -0.83)), 0.0, 1.0),
+            1.0 - smoothstep(0.7 * edge, 1.25 * edge + aa, shade)
+        );
+    }
+
+    // Trockenes Spinifex-Gras: Halme, die von der Mitte ausgehen
+    vec2 grass(vec2 p, float size) {
+        vec2 cell = floor(p / size);
+        vec2 h = hash(cell + 40.0);
+        vec2 q = p - (cell + 0.35 + 0.3 * h) * size;
+        float radius = size * (0.08 + 0.12 * h.y);
+        float d = length(q) / radius;
+        float angle = atan(q.y, q.x);
+        // Ueber den Kreis abgetastet, damit bei 180 Grad keine Naht entsteht
+        vec2 way = vec2(cos(angle), sin(angle));
+        float blade = noise(way * 11.0 + 50.0 * h) * 0.6
+            + noise(way * 27.0 + 80.0 * h) * 0.4;
+        float reach = 0.35 + 1.0 * blade;
+        float there = step(0.62, h.x);
+        return there * vec2(
+            (1.0 - smoothstep(reach - 0.12, reach + 0.05, d)),
+            0.55 + 0.9 * blade * clamp(d, 0.0, 1.0)
+        );
+    }
+
+    void main() {
+        vec2 p = worldPosition.xy;
+        float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
+
+        // Rote Erde mit helleren und dunkleren Flecken
+        float patches = moss(p * 0.9);
+        float detail = exp(-dist * 0.15);
+        vec3 color = floorColor * (0.62 + 0.75 * patches);
+        color = mix(color, vec3(0.70, 0.36, 0.17),
+            0.55 * smoothstep(0.50, 0.75, moss(p * 0.6 + 31.0)));
+        color *= 1.0 + detail * 0.30 * (noise(p * 130.0) - 0.5);
+
+        // Windrippeln im Sand
+        float wind = 34.0 * (p.x * 0.45 + p.y * 0.9) + 7.0 * noise(p * 1.4)
+            + 2.0 * noise(p * 4.0);
+        color *= 1.0 + 0.13 * detail * sin(wind)
+            * smoothstep(0.35, 0.65, noise(p * 0.5 + 11.0));
+
+        // Abdruecke: eingedrueckter Sand mit hellem Rand, den der Wind verweht
+        float press = 0.0;
+        float rim = 0.0;
+        for (int i = 0; i < 24; i++) {
+            vec4 paw = pawPrints[i];
+            float d = length(p - paw.xy) + 0.008 * (noise(p * 90.0) - 0.5);
+            float rest = paw.w * (1.0 - paw.z);
+            press = max(press, rest * (1.0 - smoothstep(0.022, 0.034, d)));
+            rim = max(rim, rest * exp(-pow((d - 0.043) / 0.008, 2.0)));
+        }
+        color *= (1.0 - 0.38 * press) * (1.0 + 0.16 * rim * (1.0 - press));
+
+        vec3 small = stones(p, 0.16);
+        vec3 big = stones(p + 5.3, 0.70);
+        color *= 1.0 - 0.45 * max(small.z, big.z);
+        color = mix(color, blossomColor * (0.55 + 0.75 * small.y), small.x);
+        color = mix(color, blossomColor * (0.50 + 0.80 * big.y)
+            * (0.85 + 0.3 * noise(p * 60.0)), big.x);
+
+        vec2 tuft = grass(p + 2.1, 0.95);
+        color = mix(color, plantColor * tuft.y, 0.9 * tuft.x);
+
+        color = mix(backgroundColor, color, exp(-dist * 0.055));
+
+        // Durchscheinend: darunter liegt der Schatten des Hundes. Der
+        // Anteil des Hintergrunds wird vorher abgezogen.
+        float alpha = 0.55;
+        fragColor = vec4((color - (1.0 - alpha) * backgroundColor) / alpha, alpha);
+    }
+    """,
+)
+
+SHADOW_SHADER = Shader.make(
+    Shader.SL_GLSL,
+    vertex=FLOOR_VERTEX,
+    fragment="""
+    #version 130
+
+    uniform vec3 shadowColor;
+
+    out vec4 fragColor;
+
+    void main() {
+        fragColor = vec4(shadowColor, 1.0);
     }
     """,
 )
@@ -455,7 +595,7 @@ def create_panda_mesh(mesh, parent, body_name):
 
 
 # ------------------------------------------------------------
-# Boden mit Spiegelbild
+# Boden mit Spiegelbild oder Schatten
 # ------------------------------------------------------------
 
 def create_floor(parent, robot_root, height):
@@ -467,11 +607,29 @@ def create_floor(parent, robot_root, height):
     floor.setZ(height)
     floor.setTwoSided(True)
     floor.setTransparency(TransparencyAttrib.MAlpha)
-    floor.setShader(FLOOR_SHADER)
+    floor.setShader(
+        OUTBACK_SHADER if FLOOR == "outback" else JUNGLE_SHADER
+    )
     floor.setShaderInput("backgroundColor", BACKGROUND_COLOR)
     floor.setShaderInput("floorColor", FLOOR_COLOR)
     floor.setShaderInput("plantColor", PLANT_COLOR)
     floor.setShaderInput("blossomColor", BLOSSOM_COLOR)
+
+    if FLOOR == "outback":
+        # Derselbe Hund, entlang des Lichts (ROBOT_SHADER) flach auf den
+        # Boden projiziert. Nicht ganz flach, sonst waere die Matrix singulaer.
+        x, y = 0.4 / 0.8, -0.6 / 0.8
+        shadow = parent.attachNewNode("shadow")
+        shadow.setMat(LMatrix4f(
+            1, 0, 0, 0,
+            0, 1, 0, 0,
+            -x, -y, 0.001, 0,
+            x * height, y * height, 0.999 * height - 0.003, 1,
+        ))
+        shadow.setShader(SHADOW_SHADER, 1)
+        shadow.setShaderInput("shadowColor", SHADOW_COLOR)
+        robot_root.instanceTo(shadow)
+        return floor
 
     # Derselbe Hund noch einmal, am Boden gespiegelt
     mirror = parent.attachNewNode("mirror")
