@@ -3,6 +3,7 @@
   "description": "Smooth mirror in a bright room that reflects the robot, with yellow rings under the paws",
   "pattern": "mirror",
   "reflects_sky": true,
+  "reflects_robot": true,
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds",
   "colors": {
     "background": [

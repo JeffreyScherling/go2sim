@@ -1,5 +1,5 @@
 # Status
-2026_12_30 dedde0d
+2026_12_30 7aaf493
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -44,7 +44,7 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   with Uluru (Ayers Rock) and, instead of the jungle, open bushland with eucalyptus and grass trees
   at the horizon (`australia_sky`). `djungle`: blue-green striped robot on a glowing forest floor,
   inspired by the film Avatar. `djungle_dark`: the same with a dark robot and bright stripes.
-  `psychedelic_mirror`: the dark robot on a mirror. `lab`: the same on mirror tiles with white neon lines.
+  `psychedelic_mirror`: the dark robot on a mirror. `lab`: the same on tiles with white neon lines, for now without the reflection of the robot (`reflects_robot`).
   `dark_lab`: like `lab`, with a black and gray robot with neon yellow lines
   under a night sky with stars and a faint Milky Way.
   `army_lab`: like `dark_lab`, with large yellow patches instead of the glowing lines.

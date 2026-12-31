@@ -3,6 +3,7 @@
   "description": "Mirror tiles with white neon lines in a bright room, with yellow rings under the paws",
   "pattern": "mirror",
   "reflects_sky": true,
+  "reflects_robot": false,
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds",
   "colors": {
     "background": [

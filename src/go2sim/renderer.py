@@ -1515,6 +1515,9 @@ def create_floor(parent, robot_root, height, design):
         create_grass(parent, height, design)
         return floor
 
+    if not design["reflects_robot"]:
+        return floor
+
     # Derselbe Hund noch einmal, am Boden gespiegelt
     mirror = parent.attachNewNode("mirror")
     mirror.setZ(2.0 * height)

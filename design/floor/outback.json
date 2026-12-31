@@ -3,6 +3,7 @@
   "description": "Red earth of the Australian outback with wind ripples, stones, standing tufts of dry grass and paw prints",
   "pattern": "outback",
   "reflects_sky": false,
+  "reflects_robot": false,
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds; frequencies: noise cells per meter",
   "colors": {
     "background": [

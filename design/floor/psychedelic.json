@@ -3,6 +3,7 @@
   "description": "Dark forest floor with glowing veins, blossoms and paw prints, inspired by the film Avatar",
   "pattern": "jungle",
   "reflects_sky": true,
+  "reflects_robot": true,
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds; frequencies: noise cells per meter",
   "colors": {
     "background": [
