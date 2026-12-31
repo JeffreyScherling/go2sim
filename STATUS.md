@@ -1,5 +1,5 @@
 # Status
-2026_12_30 fccde54
+2026_12_30 dedde0d
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -12,6 +12,9 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
 - The gallop did not fall in 90 runs of 12 s with random motion at the start (half of them with a side
   push of 100 N for 0.1 s), nor in 80 changes to standing, turning, jumping or lying down.
 - Jump distance matches the plan: 0.28 m for 0.3 m, 0.24 m for 0.25 m.
+- Black arrows below the floor show the force of the ground on each paw, including friction
+  (2.5 mm per N, since 2026-12-31). Another arrow starts at the center
+  of mass and shows their sum, reversed as the force of the robot on the ground: the weight when it stands.
 - Automated tests cover gaits, lying down, standing up, jump, trajectory generation and design sets.
 - The simulation step without rendering runs about 13 times faster than real time.
 

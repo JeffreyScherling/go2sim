@@ -17,6 +17,7 @@ from .renderer import (
     PAW_PRINT_COUNT,
     TEXT_COLOR,
     create_floor,
+    create_force_arrow,
     create_panda_mesh,
     create_robot_root,
     create_sky,
@@ -211,6 +212,22 @@ class Go2Simulation(
         self.foot_forces = {
             leg: 0.0 for leg in FOOT_LEGS
         }
+
+        # Kraft des Bodens auf jede Pfote in Weltkoordinaten
+        self.foot_force_vectors = {
+            leg: np.zeros(3) for leg in FOOT_LEGS
+        }
+
+        # Geglaettet fuer die Anzeige
+        self.force_arrow_vectors = {
+            leg: np.zeros(3) for leg in FOOT_LEGS
+        }
+        self.force_arrows = {
+            leg: create_force_arrow(self.render, FLOOR_Z) for leg in FOOT_LEGS
+        }
+        self.total_force_arrow = create_force_arrow(
+            self.render, FLOOR_Z, on_top=True
+        )
 
         self.foot_contact_counts = {
             leg: 0 for leg in FOOT_LEGS
@@ -647,6 +664,7 @@ class Go2Simulation(
 
     def measure_foot_forces(self):
         forces = {leg: 0.0 for leg in FOOT_LEGS}
+        vectors = {leg: np.zeros(3) for leg in FOOT_LEGS}
         contact_counts = {leg: 0 for leg in FOOT_LEGS}
         contact_force = np.zeros(6, dtype=float)
 
@@ -684,9 +702,12 @@ class Go2Simulation(
             world_force = contact_rotation.T @ local_force
 
             forces[leg] += abs(float(world_force[2]))
+            # MuJoCo gibt die Kraft auf geom2 an.
+            vectors[leg] += world_force if robot_geom == geom2 else -world_force
             contact_counts[leg] += 1
 
         self.foot_forces = forces
+        self.foot_force_vectors = vectors
         self.foot_contact_counts = contact_counts
         self.total_foot_force = sum(forces.values())
 
@@ -1055,6 +1076,7 @@ class Go2Simulation(
 
         self.update_rendering()
         self.update_paw_prints(dt)
+        self.update_force_arrows(dt)
 
         mujoco.mj_rnePostConstraint(
             self.model,

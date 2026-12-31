@@ -28,6 +28,14 @@ SHADOW_SLOPE = (0.4 / 0.8, -0.6 / 0.8)
 # Leuchtlinien je Koerperteil, siehe STRIPES
 GLOW_PARTS = {"trunk": 1, "hip": 2, "thigh": 3, "calf": 4}
 
+# Pfeile der Bodenkraft unter den Pfoten und ihrer Summe
+FORCE_ARROW_COLOR = (0.02, 0.02, 0.02)
+FORCE_ARROW_SCALE = 0.0025  # Laenge in m je N
+FORCE_ARROW_RADIUS = 0.007
+FORCE_ARROW_HEAD = (0.018, 0.045)  # Radius und Laenge der Spitze
+FORCE_ARROW_MINIMUM = 5.0  # N, darunter kein Pfeil
+FORCE_ARROW_SMOOTHING = 0.03  # s, sonst flackern die Pfeile
+
 # Anzahl der Pfotenabdruecke, auch in den Boden-Shadern
 PAW_PRINT_COUNT = 24
 
@@ -1158,6 +1166,65 @@ DAY = SKY_COMMON + TREELINE + BUSH + ROCK + """
     }
 """
 
+# ------------------------------------------------------------
+# Kraftpfeile unter dem Boden
+# ------------------------------------------------------------
+
+FORCE_ARROW_VERTEX = """
+    #version 130
+
+    uniform mat4 p3d_ModelViewProjectionMatrix;
+    uniform mat4 p3d_ModelMatrix;
+
+    in vec4 p3d_Vertex;
+    in vec3 p3d_Normal;
+
+    out vec3 worldPosition;
+    out vec3 worldNormal;
+
+    void main() {
+        worldPosition = (p3d_ModelMatrix * p3d_Vertex).xyz;
+        worldNormal = mat3(p3d_ModelMatrix) * p3d_Normal;
+        gl_Position = p3d_ModelViewProjectionMatrix * p3d_Vertex;
+    }
+"""
+
+# Die Pfeile liegen unter dem Boden. Damit Boden und Spiegelbild sie
+# nicht verdecken, Hund und Gras aber schon, bekommen sie die Tiefe
+# der Stelle, an der man durch den Boden auf sie blickt.
+FORCE_ARROW_FRAGMENT = """
+    #version 130
+
+    uniform mat4 p3d_ViewMatrixInverse;
+    uniform mat4 p3d_ViewProjectionMatrix;
+    uniform float floorHeight;
+    uniform vec3 arrowColor;
+    uniform float onTop;
+
+    in vec3 worldPosition;
+    in vec3 worldNormal;
+
+    out vec4 fragColor;
+
+    void main() {
+        vec3 eye = p3d_ViewMatrixInverse[3].xyz;
+        vec3 seen = worldPosition;
+        float plane = floorHeight + 0.002;
+        if (onTop < 0.5 && eye.z > plane && seen.z < plane) {
+            seen = mix(eye, seen, (eye.z - plane) / (eye.z - seen.z));
+        }
+        vec4 clip = p3d_ViewProjectionMatrix * vec4(seen, 1.0);
+        gl_FragDepth = clamp(0.5 + 0.5 * clip.z / clip.w, 0.0, 1.0);
+        // Vor alles andere, aber in sich richtig sortiert
+        gl_FragDepth *= mix(1.0, 0.01, onTop);
+
+        float facing = max(dot(normalize(worldNormal),
+            normalize(eye - worldPosition)), 0.0);
+        fragColor = vec4(arrowColor * (0.55 + 0.6 * facing), 1.0);
+    }
+"""
+
+
 # Arten des Himmels, "pattern" in design/sky/
 SKY_PATTERNS = {"night": NIGHT, "day": DAY}
 
@@ -1292,6 +1359,46 @@ def triangle_node(name, vertices):
     node = GeomNode(name)
     node.addGeom(geometry)
     return node
+
+
+def create_force_arrow(parent, height, on_top=False):
+    """Pfeil entlang z mit der Spitze im Ursprung, siehe place_arrow().
+
+    Mit on_top ist er auch durch den Hund hindurch zu sehen.
+    """
+    angle = np.linspace(0, 2 * np.pi, 17)
+    ring = np.stack([np.cos(angle), np.sin(angle), 0 * angle], axis=-1)
+    top = ring + (0, 0, 1)
+    tip = np.broadcast_to((0.0, 0.0, 1.0), ring.shape)
+
+    def surface(name, *corners, normals=ring):
+        """Jede Ecke hat eine Position und eine Normale je Ringpunkt."""
+        rows = [
+            np.concatenate([point[step:][:16], normals[step:][:16]], axis=-1)
+            for point, step in corners
+        ]
+        vertices = np.stack(rows, axis=1).reshape(-1, 6).astype(np.float32)
+        return triangle_node(name, vertices)
+
+    arrow = parent.attachNewNode("force_arrow")
+    arrow.attachNewNode(surface(
+        "shaft", (ring, 0), (ring, 1), (top, 0), (ring, 1), (top, 1), (top, 0)
+    ))
+    head = arrow.attachNewNode(surface("head", (ring, 0), (ring, 1), (tip, 0)))
+    head.attachNewNode(surface("base", (ring, 1), (ring, 0), (0 * ring, 0), normals=-tip))
+
+    # Nach dem durchsichtigen Boden, die Spitze zuletzt
+    arrow.setBin("fixed", 0)
+    head.setBin("fixed", 1)
+    arrow.setDepthWrite(on_top)
+    arrow.setShaderInput("onTop", float(on_top))
+    arrow.setShader(Shader.make(
+        Shader.SL_GLSL, vertex=FORCE_ARROW_VERTEX, fragment=FORCE_ARROW_FRAGMENT
+    ))
+    arrow.setShaderInput("floorHeight", float(height))
+    arrow.setShaderInput("arrowColor", FORCE_ARROW_COLOR)
+    arrow.hide()
+    return arrow
 
 
 def create_grass(parent, height, design, half_size=50, tile=10):
@@ -1444,6 +1551,32 @@ def mujoco_body_matrix(data, body_id):
 # Rendering-Mixin
 # ------------------------------------------------------------
 
+def place_arrow(arrow, tip, force):
+    """Richtet den Pfeil entlang der Kraft aus, die Spitze liegt bei tip."""
+    strength = float(np.linalg.norm(force))
+    z = force / strength
+    x = np.cross((0.0, 1.0, 0.0), z)
+    x /= np.linalg.norm(x)
+    matrix = np.eye(4)
+    matrix[:3, :3] = np.stack([x, np.cross(z, x), z], axis=1)
+    matrix[:3, 3] = tip
+    arrow.setMat(to_panda_matrix(matrix))
+
+    length = FORCE_ARROW_SCALE * strength
+    radius, head_length = FORCE_ARROW_HEAD
+    size = min(1.0, 0.5 * length / head_length)
+    shaft, head = arrow.getChildren()
+    shaft.setPosHprScale(
+        (0, 0, -length), (0, 0, 0),
+        (FORCE_ARROW_RADIUS, FORCE_ARROW_RADIUS, length - size * head_length),
+    )
+    head.setPosHprScale(
+        (0, 0, -size * head_length), (0, 0, 0),
+        (size * radius, size * radius, size * head_length),
+    )
+    arrow.show()
+
+
 class RendererMixin:
 
     def update_rendering(self):
@@ -1463,6 +1596,39 @@ class RendererMixin:
             node.setMat(
                 to_panda_matrix(mesh_transform)
             )
+
+    def update_force_arrows(self, dt):
+        """Kraft des Bodens auf die Pfoten, ihre Summe zeigt nach unten."""
+        blend = 1.0 - np.exp(-dt / FORCE_ARROW_SMOOTHING)
+        total = np.zeros(3)
+
+        for leg, arrow in self.force_arrows.items():
+            force = self.force_arrow_vectors[leg]
+            force += blend * (self.foot_force_vectors[leg] - force)
+            strength = float(np.linalg.norm(force))
+
+            if (
+                not self.foot_contact_counts[leg]
+                or strength < FORCE_ARROW_MINIMUM
+            ):
+                arrow.hide()
+                continue
+
+            total += force
+            x, y = self.data.geom_xpos[self.foot_geom_ids[leg]][:2]
+            ground = self.model.geom_pos[self.ground_geom_id][2]
+            place_arrow(arrow, (x, y, ground), force)
+
+        # Summe der gezeigten Pfotenkraefte als Kraft des Hundes auf den
+        # Boden, m * (g - a). Im Stand ist das die Gewichtskraft m * g.
+        if np.linalg.norm(total) < FORCE_ARROW_MINIMUM:
+            self.total_force_arrow.hide()
+            return
+
+        center = self.data.subtree_com[self.root_body_id]
+        place_arrow(
+            self.total_force_arrow, center - FORCE_ARROW_SCALE * total, -total
+        )
 
     def update_paw_prints(self, dt):
         """Laesst den Boden dort leuchten, wo eine Pfote aufsetzt."""

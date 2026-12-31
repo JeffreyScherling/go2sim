@@ -37,7 +37,9 @@ Update `STATUS.md` in the same commit when something important changes.
 - **Below the translucent floor** lies the shadow (outback: `robot_root` flattened along the light) or the
   reflection (jungle and mirror: a mirrored instance of `robot_root`; the shader input `flip` lights it like
   the original). `update_paw_prints()` passes the paw prints to
-  the floor. `create_grass()` builds the tufts as tiles, so that Panda3D only draws the visible ones, and
+  the floor. The force arrows also lie below the floor; their shader writes the depth of the point where
+  the floor is looked through, so that the floor and the reflection do not hide them, but the robot does.
+  `create_grass()` builds the tufts as tiles, so that Panda3D only draws the visible ones, and
   projects their shadows itself.
 
 ### Simulation step

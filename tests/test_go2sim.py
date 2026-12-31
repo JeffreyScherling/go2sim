@@ -438,6 +438,37 @@ def test_paw_prints_light_up_and_fade(standing):
     assert (sim.paw_prints[:, 2] == 1.0).all()
 
 
+@needs_model
+def test_force_arrows_show_the_ground_force(standing):
+    sim = standing.sim
+    sim.update_force_arrows(1.0)
+    total = sum(sim.force_arrow_vectors.values())
+    weight = robot_model.ROBOT_MASS * 9.81
+    assert total == pytest.approx([0, 0, weight], abs=0.05 * weight)
+
+    for leg, arrow in sim.force_arrows.items():
+        force = sim.foot_force_vectors[leg]
+        assert not arrow.isHidden()
+        low, high = arrow.getTightBounds()
+        assert high[2] == pytest.approx(robot_model.FLOOR_Z, abs=0.002)
+        length = renderer.FORCE_ARROW_SCALE * force[2]
+        assert high[2] - low[2] == pytest.approx(length, abs=0.01)
+
+    # The sum starts at the center of mass and points down.
+    center = sim.data.subtree_com[sim.root_body_id]
+    low, high = sim.total_force_arrow.getTightBounds()
+    assert high[2] == pytest.approx(center[2], abs=0.002)
+    assert high[2] - low[2] == pytest.approx(
+        renderer.FORCE_ARROW_SCALE * total[2], abs=0.002
+    )
+    assert (low + high)[0] / 2 == pytest.approx(center[0], abs=0.002)
+
+    sim.foot_contact_counts = dict.fromkeys(sim.foot_contact_counts, 0)
+    sim.update_force_arrows(0.01)
+    assert all(arrow.isHidden() for arrow in sim.force_arrows.values())
+    assert sim.total_force_arrow.isHidden()
+
+
 @pytest.mark.parametrize("name", design.available_sets())
 def test_design_set_has_all_values(name):
     """Every @path@ in the shaders exists in the JSON files of the set."""
