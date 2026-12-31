@@ -284,7 +284,7 @@ class GaitMixin:
             targets[leg] = np.array(
                 [x, y],
                 dtype=float,
-            )
+            ) - self.support_shift
 
         return targets
 
@@ -511,6 +511,7 @@ class GaitMixin:
         rested = (
             self.stand_time >= GALLOP_PAUSE_DURATION
             and max(abs(roll), abs(pitch)) < GALLOP_PAUSE_TILT
+            and (not wanted or self.centered_time >= GALLOP_CENTER_DURATION)
         )
 
         if self.galloping and not wanted:
@@ -546,6 +547,43 @@ class GaitMixin:
             self.stand_time += dt
 
         return forward, turn
+
+    # --------------------------------------------------------
+    # Rumpf verschieben, bis alle Pfoten gleich viel tragen
+    # --------------------------------------------------------
+
+    def update_support_shift(self, dt, gain, release):
+        forces = np.array([self.foot_forces[leg] for leg in FOOT_LEGS])
+        self.mean_foot_forces += (
+            dt / SUPPORT_FILTER * (forces - self.mean_foot_forces)
+        )
+
+        if release:
+            step = SUPPORT_RELEASE * dt
+            self.support_shift -= np.clip(self.support_shift, -step, step)
+            self.centered_time += dt
+            if self.support_shift.any():
+                self.centered_time = 0.0
+            return
+
+        self.centered_time = 0.0
+        total = self.mean_foot_forces.sum()
+        if not self.balance_initialized or total < 50.0:
+            return
+
+        front_left, front_right, rear_left, rear_right = self.mean_foot_forces
+        error = np.array([
+            rear_left + rear_right - front_left - front_right,
+            front_right + rear_right - front_left - rear_left,
+        ]) / total
+        # Beim Laufen schwankt der Rumpf seitlich, das regelt der Gang.
+        if gain == SUPPORT_GAIN_WALK:
+            error[1] = 0.0
+        self.support_shift = np.clip(
+            self.support_shift + gain * error * dt,
+            -SUPPORT_MAX_SHIFT,
+            SUPPORT_MAX_SHIFT,
+        )
 
     # --------------------------------------------------------
     # WASD-Laufsteuerung und Balance-Regelung
@@ -654,6 +692,21 @@ class GaitMixin:
         if self.jump_active or self.lie_active:
             return
 
+        # Der Galopp ist ohne Verschiebung abgestimmt, und beim Drehen
+        # im Schritt kann der Hund durch sie stuerzen.
+        self.update_support_shift(
+            dt,
+            SUPPORT_GAIN_WALK if forward or turn else SUPPORT_GAIN,
+            release=self.galloping
+            or self.gallop_braking
+            or (self.gait_mode == "Schritt" and turn != 0.0)
+            or (
+                self.gait_mode == "Galopp"
+                and self.keys["forward"]
+                and not (self.keys["left"] or self.keys["right"])
+            ),
+        )
+
         # ----------------------------------------------------
         # Standard-Sollwerte für alle zwölf Gelenke
         # ----------------------------------------------------
@@ -721,6 +774,14 @@ class GaitMixin:
         if step_walking:
             self.walk_time += dt
 
+            # Rueckwaerts sind vorn und hinten vertauscht, sonst haelt
+            # der Hund den Kurs nicht.
+            if forward < 0.0:
+                order, middle = WALK_ORDER_BACKWARD, WALK_X0_BACKWARD
+                forward *= WALK_STRIDE_BACKWARD
+            else:
+                order, middle = WALK_ORDER, WALK_X0
+
             cycle = (
                 self.walk_time / WALK_CYCLE
             ) % 1.0
@@ -729,7 +790,7 @@ class GaitMixin:
                 left = leg in ("FL", "RL")
 
                 u = (
-                    cycle - WALK_ORDER[leg]
+                    cycle - order[leg]
                 ) % 1.0
 
                 if u < WALK_SWING:
@@ -769,14 +830,21 @@ class GaitMixin:
                 )
 
                 thigh, calf = leg_ik(
-                    WALK_X0
+                    middle
                     + WALK_STEP_X * stride * x
                     - body_x,
                     -GAIT_HEIGHT + WALK_STEP_Z * z,
                 )
 
+                self.hip_loads[leg] += min(1.0, dt / WALK_HIP_FILTER) * (
+                    self.foot_forces[leg] - self.hip_loads[leg]
+                )
+                outward = 1.0 if left else -1.0
+
                 base_targets[f"{leg}_hip_joint"] = (
                     -body_y / GAIT_HEIGHT
+                    + outward * WALK_WIDTH
+                    - outward * WALK_HIP_SUPPORT * self.hip_loads[leg]
                 )
 
                 base_targets[f"{leg}_thigh_joint"] = thigh
@@ -953,6 +1021,23 @@ class GaitMixin:
                     base_targets[name] = angle + self.gait_blend * (
                         base_targets[name] - angle
                     )
+
+        # ----------------------------------------------------
+        # Pfoten gegenueber dem Rumpf verschieben
+        # ----------------------------------------------------
+
+        if self.support_shift.any():
+            for leg in FOOT_LEGS:
+                x, z = leg_fk(
+                    base_targets[f"{leg}_thigh_joint"],
+                    base_targets[f"{leg}_calf_joint"],
+                )
+                thigh, calf = leg_ik(x - self.support_shift[0], z)
+                base_targets[f"{leg}_thigh_joint"] = thigh
+                base_targets[f"{leg}_calf_joint"] = calf
+                base_targets[f"{leg}_hip_joint"] -= (
+                    self.support_shift[1] / GAIT_HEIGHT
+                )
 
         # ----------------------------------------------------
         # Fuß- und Hüftkorrekturen

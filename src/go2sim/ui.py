@@ -17,10 +17,15 @@ class UIMixin:
     ]
 
     # --------------------------------------------------------
-    # Nach dem Galopp erst bremsen, dann die Bewegung starten
+    # Nach Galopp und Schritt erst bremsen, dann die Bewegung starten
     # --------------------------------------------------------
 
     def _brake_gallop_before(self, motion):
+        # Auch im Schritt, dort steht der Hund schmal auf wenigen Pfoten.
+        if self.walk_time > 0.0:
+            self.gallop_braking = True
+            self.stand_time = 0.0
+
         if not (self.galloping or self.gallop_braking):
             self.stand_time = 0.0
             return False
@@ -49,6 +54,7 @@ class UIMixin:
             return
 
         self.jump_active = True
+        self.support_shift[:] = 0.0
         self.jump_progress = 0.0
         self.jump_air_time = 0.0
         self.jump_landed_at = None
@@ -372,6 +378,7 @@ class UIMixin:
             return
 
         self.lie_active = True
+        self.support_shift[:] = 0.0
         self.lie_progress = 0.0
         self.lie_start_angles = {}
 
@@ -474,6 +481,7 @@ class UIMixin:
             return
 
         self.stand_up_active = True
+        self.support_shift[:] = 0.0
         self.stand_up_progress = 0.0
         self.stand_up_start_angles = {}
 

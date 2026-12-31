@@ -240,6 +240,13 @@ class Go2Simulation(
         # Kraftverteilung auf die Kontaktpfoten
         # ----------------------------------------------------
 
+        # Verschiebung des Rumpfs nach vorn und links (m) und die
+        # gemittelten Pfotenkraefte, siehe update_support_shift()
+        self.support_shift = np.zeros(2)
+        self.centered_time = 0.0
+        self.mean_foot_forces = np.zeros(len(FOOT_LEGS))
+        self.hip_loads = dict.fromkeys(FOOT_LEGS, 0.0)
+
         # Kumulierte Gelenkwinkelkorrekturen.
         # Sie bleiben über mehrere Simulationsschritte erhalten.
         self.contact_force_joint_offsets = {

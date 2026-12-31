@@ -127,6 +127,19 @@ BALANCE_FILTER = 0.15
 
 
 # ------------------------------------------------------------
+# Gleiche Kraefte auf allen Pfoten
+# ------------------------------------------------------------
+
+# Der Rumpf verschiebt sich gegenueber den Pfoten, bis vorn und
+# hinten sowie links und rechts im Mittel gleich viel lasten.
+SUPPORT_FILTER = 0.4       # s, mittelt die Kraefte ueber die Schritte
+SUPPORT_GAIN = 0.12        # m/s bei ganz einseitiger Last
+SUPPORT_GAIN_WALK = 0.045  # ebenso beim Laufen
+SUPPORT_MAX_SHIFT = 0.06   # m
+SUPPORT_RELEASE = 0.1      # m/s, zurueck zur Mitte vor dem Galopp
+
+
+# ------------------------------------------------------------
 # Symmetrische Fußpositionsregelung
 # ------------------------------------------------------------
 
@@ -186,10 +199,20 @@ WALK_SWING = 0.22
 WALK_STEP_X = 0.1
 WALK_STEP_Z = 0.08
 WALK_X0 = -0.038
+WALK_X0_BACKWARD = 0.0  # ab 0.02 Sturz beim Wechsel in den Trab
+WALK_STRIDE_BACKWARD = 0.7
 WALK_SWAY_X = 0.003
-WALK_SWAY_Y = 0.026
+WALK_SWAY_Y = 0.024
 WALK_SWAY_LEAD = 0.15
 WALK_KP = 80.0
+
+# Damit die Pfoten moeglichst senkrecht statt nach aussen auf den
+# Boden druecken: schmalere Spur (rad) und die Hueften gegen die
+# gemessene Last stuetzen (rad je N, Filter in s). Bei einer Spur
+# von -0.12 wirft schon ein Stoss von 50 N den Hund um.
+WALK_WIDTH = -0.08
+WALK_HIP_SUPPORT = 0.0014
+WALK_HIP_FILTER = 0.02
 WALK_HEADING_KP = 3.0
 WALK_TURN_FACTOR = 0.75
 
@@ -198,6 +221,12 @@ WALK_ORDER = {
     "FL": 0.25,
     "RR": 0.5,
     "FR": 0.75,
+}
+WALK_ORDER_BACKWARD = {
+    "FL": 0.0,
+    "RL": 0.25,
+    "FR": 0.5,
+    "RR": 0.75,
 }
 
 
@@ -217,7 +246,7 @@ WALK_ORDER = {
 # mehr Gewicht liegt bei der Landung auf ihnen.
 GALLOP_CYCLE = 0.541
 GALLOP_FRONT_OFFSET = 0.775
-GALLOP_KP = 86.8
+GALLOP_KP = 91.0  # steifer: Vorderbeine strecken sich weniger, ab 99 kippelig
 
 # Der Rumpf nickt und rollt beim Bound, die Balance darf das
 # nur abgeschwaecht ausgleichen.
@@ -261,6 +290,7 @@ GALLOP_LEGS = {
 # Bewegung kann der Hund stuerzen.
 GALLOP_PAUSE_DURATION = 0.5
 GALLOP_PAUSE_TILT = 0.1
+GALLOP_CENTER_DURATION = 0.35  # Standzeit ohne verschobenen Rumpf (s)
 
 # Dauer des Uebergangs vom Stand in den Galopp (s). Ist sie
 # laenger, baeumt sich der Hund beim ersten Sprung auf, weil die
@@ -302,6 +332,14 @@ def leg_ik(x, z):
     thigh = math.atan2(-x, -z) - calf / 2.0
 
     return thigh, calf
+
+
+def leg_fk(thigh, calf):
+    """Umkehrung von leg_ik()."""
+    return (
+        -LEG_LENGTH * (math.sin(thigh) + math.sin(thigh + calf)),
+        -LEG_LENGTH * (math.cos(thigh) + math.cos(thigh + calf)),
+    )
 
 
 def gallop_foot(phase, leg):

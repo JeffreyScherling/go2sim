@@ -51,6 +51,10 @@ Update `STATUS.md` in the same commit when something important changes.
 3. `update_contact_force_distribution()` adds small offsets that equalize the foot forces.
 4. `mj_step()`, then `measure_foot_forces()` for the next step.
 
+`update_support_shift()` (called in step 2) shifts the trunk relative to the paws until the measured forces
+are equal on average, front to rear and, when standing, left to right; lifting single paws, as in step 3, cannot do that.
+It returns to zero for the gallop, which is tuned without it, and while turning in the walk.
+
 `nominal_ctrl` holds the targets *without* the offsets from step 3. Use it, not `data.ctrl`, as the
 start pose of a new motion; otherwise the offsets accumulate.
 
@@ -65,7 +69,7 @@ start pose of a new motion; otherwise the offsets accumulate.
   the trot.
 - The gallop starts from a stand and ends only at `GALLOP_STOP_PHASE`, followed by a stand until the
   trunk is level (`_pause_around_gallop()`, `pending_motion`): stopping in the air can make the
-  robot fall. Start new motions from the gallop through `_brake_gallop_before()`.
+  robot fall. Start new motions from the gallop or the walk through `_brake_gallop_before()`.
 - The gallop parameters are tuned together. After a change, check a few starts with random
   disturbances over at least 12 s (short runs hide late falls), stops at different phases and the
   sequence of foot contacts: speed and stability alone also accept a gait that drags the paws.

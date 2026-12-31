@@ -19,6 +19,7 @@ needs_model = pytest.mark.skipif(
 )
 
 STAND_HEIGHT = 0.295
+SIDE_PUSH = 50.0  # N, for 0.1 s
 SKY_DIR = design.SETS_DIR.parent / "sky"
 
 
@@ -155,13 +156,63 @@ def test_paws_grip_the_ground(standing):
 
 
 @needs_model
+@pytest.mark.parametrize("gait, key", [
+    ("Schritt", None), ("Schritt", "forward"), ("Trab", "forward"),
+    ("Trab", "backward"),
+])
+def test_all_paws_carry_the_same_load(standing, gait, key):
+    """On average over the steps; standing if there is no key."""
+    sim = standing.sim
+    standing.mode(gait)
+    if key:
+        sim.set_key(key, True)
+    standing.run(12)  # the control adapts slowly
+
+    forces = []
+    for _ in range(2000):
+        sim.simulation_step(0.002)
+        forces.append(list(sim.foot_forces.values()))
+
+    share = np.mean(forces, axis=0) / (robot_model.ROBOT_MASS * 9.81)
+    assert share == pytest.approx([0.25] * 4, abs=0.025 if key else 0.01)
+
+
+@needs_model
+@pytest.mark.parametrize("key", ["forward", "backward"])
+def test_walk_presses_down_and_survives_a_push(standing, key):
+    """The paws should press down instead of outward."""
+    sim = standing.sim
+    sim.set_key(key, True)
+    standing.run(4)
+
+    sideways = down = 0.0
+    for _ in range(2000):
+        sim.simulation_step(0.002)
+        rotation = sim.get_trunk_yaw_rotation()
+        for force in sim.foot_force_vectors.values():
+            sideways += abs(float(rotation[:, 1] @ force[:2]))
+            down += force[2]
+    assert sideways / down < 0.2
+
+    sim.data.xfrc_applied[sim.trunk_body_id, 1] = SIDE_PUSH
+    standing.run(0.1)
+    sim.data.xfrc_applied[:] = 0.0
+    assert standing.run(4)["tilt"] < 20
+
+    sim.start_lie()  # stops first
+    assert not sim.lie_active
+    assert standing.run(4)["tilt"] < 20
+    assert sim.lie_finished
+
+
+@needs_model
 def test_gallop_is_fast_and_survives_a_push(standing):
     sim = standing.sim
     standing.mode("Galopp")
     sim.set_key("forward", True)
     before = standing.run(10)
 
-    sim.data.xfrc_applied[sim.trunk_body_id, 1] = 100.0
+    sim.data.xfrc_applied[sim.trunk_body_id, 1] = SIDE_PUSH
     standing.run(0.1)
     sim.data.xfrc_applied[:] = 0.0
     after = standing.run(10)
