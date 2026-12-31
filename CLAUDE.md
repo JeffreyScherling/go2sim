@@ -32,7 +32,8 @@ Update `STATUS.md` in the same commit when something important changes.
   `FLOOR` selects the floor: `OUTBACK_SHADER` with a shadow (an instance of `robot_root` flattened along the
   light) or `JUNGLE_SHADER` with the reflection; both lie below the translucent floor. They share
   `FLOOR_COMMON`; `update_paw_prints()` passes them the paw prints. The array size and the loops in the
-  shaders must match `PAW_PRINT_COUNT`.
+  shaders must match `PAW_PRINT_COUNT`. `create_grass()` builds the tufts as tiles, so that Panda3D
+  only draws the visible ones, and projects their shadows itself.
 
 ### Simulation step
 

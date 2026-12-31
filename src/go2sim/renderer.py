@@ -11,6 +11,7 @@ from panda3d.core import (
     LMatrix4f,
     PTA_LVecBase4f,
     LVecBase4f,
+    OmniBoundingVolume,
     Shader,
     TransparencyAttrib,
 )
@@ -44,6 +45,12 @@ FLOORS = {
 ) = FLOORS[FLOOR]
 
 SHADOW_COLOR = (0.10, 0.035, 0.02)
+# Verschiebung je Meter Hoehe, passend zum Licht im ROBOT_SHADER
+SHADOW_SLOPE = (0.4 / 0.8, -0.6 / 0.8)
+
+# Stehende Grasbueschel im Outback: Anzahl je Quadratmeter, Hoehe in m
+GRASS_DENSITY = 0.6
+GRASS_HEIGHT = (0.12, 0.30)
 TEXT_COLOR = (0.94, 0.95, 0.97, 1.0)
 
 BLACK_COLOR = (0.03, 0.03, 0.035)
@@ -399,7 +406,7 @@ JUNGLE_SHADER = Shader.make(
 
 
 # ------------------------------------------------------------
-# Outback: rote Erde mit Windrippeln, Steinen und Grasbuescheln
+# Outback: rote Erde mit Windrippeln und Steinen, darauf Grasbueschel
 # ------------------------------------------------------------
 
 OUTBACK_SHADER = Shader.make(
@@ -421,26 +428,6 @@ OUTBACK_SHADER = Shader.make(
             1.0 - smoothstep(edge - aa, edge + aa, d),
             clamp(0.5 + 0.5 * dot(q / radius, vec2(0.55, -0.83)), 0.0, 1.0),
             1.0 - smoothstep(0.7 * edge, 1.25 * edge + aa, shade)
-        );
-    }
-
-    // Trockenes Spinifex-Gras: Halme, die von der Mitte ausgehen
-    vec2 grass(vec2 p, float size) {
-        vec2 cell = floor(p / size);
-        vec2 h = hash(cell + 40.0);
-        vec2 q = p - (cell + 0.35 + 0.3 * h) * size;
-        float radius = size * (0.08 + 0.12 * h.y);
-        float d = length(q) / radius;
-        float angle = atan(q.y, q.x);
-        // Ueber den Kreis abgetastet, damit bei 180 Grad keine Naht entsteht
-        vec2 way = vec2(cos(angle), sin(angle));
-        float blade = noise(way * 11.0 + 50.0 * h) * 0.6
-            + noise(way * 27.0 + 80.0 * h) * 0.4;
-        float reach = 0.35 + 1.0 * blade;
-        float there = step(0.62, h.x);
-        return there * vec2(
-            (1.0 - smoothstep(reach - 0.12, reach + 0.05, d)),
-            0.55 + 0.9 * blade * clamp(d, 0.0, 1.0)
         );
     }
 
@@ -481,15 +468,61 @@ OUTBACK_SHADER = Shader.make(
         color = mix(color, blossomColor * (0.50 + 0.80 * big.y)
             * (0.85 + 0.3 * noise(p * 60.0)), big.x);
 
-        vec2 tuft = grass(p + 2.1, 0.95);
-        color = mix(color, plantColor * tuft.y, 0.9 * tuft.x);
-
         color = mix(backgroundColor, color, exp(-dist * 0.055));
 
         // Durchscheinend: darunter liegt der Schatten des Hundes. Der
         // Anteil des Hintergrunds wird vorher abgezogen.
         float alpha = 0.55;
         fragColor = vec4((color - (1.0 - alpha) * backgroundColor) / alpha, alpha);
+    }
+    """,
+)
+
+GRASS_SHADER = Shader.make(
+    Shader.SL_GLSL,
+
+    vertex="""
+    #version 130
+
+    uniform mat4 p3d_ModelViewProjectionMatrix;
+    uniform float osg_FrameTime;
+
+    in vec4 p3d_Vertex;
+    // Keine Normale: Hoehe im Halm (0 bis 1), Helligkeit, Phase im Wind
+    in vec3 p3d_Normal;
+
+    out vec3 worldPosition;
+    out vec2 blade;
+
+    void main() {
+        vec4 position = p3d_Vertex;
+        float bend = p3d_Normal.x * p3d_Normal.x;
+        position.xy += vec2(0.45, 0.9) * 0.012 * bend
+            * sin(1.8 * osg_FrameTime + p3d_Normal.z - 0.8 * position.x);
+        worldPosition = position.xyz;
+        blade = p3d_Normal.xy;
+        gl_Position = p3d_ModelViewProjectionMatrix * position;
+    }
+    """,
+
+    fragment="""
+    #version 130
+
+    uniform mat4 p3d_ViewMatrixInverse;
+    uniform vec3 backgroundColor;
+    uniform vec3 plantColor;
+
+    in vec3 worldPosition;
+    in vec2 blade;
+
+    out vec4 fragColor;
+
+    void main() {
+        // Unten dunkel, an den Spitzen strohig hell
+        vec3 color = plantColor * blade.y * (0.45 + 1.05 * blade.x);
+        float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
+        color = mix(backgroundColor, color, exp(-dist * 0.055));
+        fragColor = vec4(color, 1.0);
     }
     """,
 )
@@ -598,6 +631,96 @@ def create_panda_mesh(mesh, parent, body_name):
 # Boden mit Spiegelbild oder Schatten
 # ------------------------------------------------------------
 
+def triangle_node(name, vertices):
+    """Dreiecke aus Zeilen mit Position und drei weiteren Werten."""
+    vertex_data = GeomVertexData(
+        name, GeomVertexFormat.getV3n3(), Geom.UHStatic
+    )
+    vertex_data.uncleanSetNumRows(len(vertices))
+    vertex_data.modifyArrayHandle(0).copyDataFrom(vertices.tobytes())
+    triangles = GeomTriangles(Geom.UHStatic)
+    triangles.addConsecutiveVertices(0, len(vertices))
+    geometry = Geom(vertex_data)
+    geometry.addPrimitive(triangles)
+    node = GeomNode(name)
+    node.addGeom(geometry)
+    return node
+
+
+def create_grass(parent, height, half_size=50, tile=10, blades=45):
+    """Grasbueschel ohne Physik, in Kacheln, damit nur Sichtbares zaehlt."""
+    random = np.random.default_rng(7)
+    grass = parent.attachNewNode("grass")
+    count = int(GRASS_DENSITY * tile * tile)
+
+    for corner in np.ndindex(2 * half_size // tile, 2 * half_size // tile):
+        center = (np.array(corner) + random.random((count, 2))) * tile
+        center -= half_size
+        # Am Start steht der Hund frei.
+        center = center[np.hypot(*center.T) > 0.6]
+
+        size = random.uniform(*GRASS_HEIGHT, (len(center), 1))
+        shape = (len(center), blades)
+        angle = random.uniform(0, 2 * np.pi, shape)
+        lean = random.uniform(0.1, 1.0, shape)
+        length = size * random.uniform(0.65, 1.0, shape)
+        shade = random.uniform(0.75, 1.15, shape)
+        phase = np.broadcast_to(random.uniform(0, 6.3, (len(center), 1)), shape)
+
+        out = np.stack([np.cos(angle), np.sin(angle)], axis=-1)
+        side = np.stack([-out[..., 1], out[..., 0]], axis=-1)
+
+        def point(part, width):
+            """Punkt auf dem Halm, der sich nach aussen neigt."""
+            reach = length * lean * (0.12 + 0.65 * part ** 1.5)
+            xy = center[:, None] + out * reach[..., None] + side * width
+            z = height + length * part * (1.0 - 0.45 * lean * part)
+            part = np.full(shape, part)
+            return np.stack(
+                [xy[..., 0], xy[..., 1], z, part, shade, phase], axis=-1
+            )
+
+        a, b = point(0.0, -0.0025), point(0.0, 0.0025)
+        c, d = point(0.55, -0.002), point(0.55, 0.002)
+        tip = point(1.0, 0.0)
+        vertices = np.stack([a, b, c, b, d, c, c, d, tip], axis=2)
+        vertices = vertices.reshape(-1, 6).astype(np.float32)
+
+        grass.attachNewNode(triangle_node("GrassTile", vertices))
+
+        flat = vertices.copy()
+        flat[:, :2] -= (vertices[:, 2:3] - height) * SHADOW_SLOPE
+        flat[:, 2] = height - 0.003
+        shadow = grass.attachNewNode(triangle_node("GrassShadow", flat))
+        shadow.setShader(SHADOW_SHADER)
+        shadow.setShaderInput("shadowColor", SHADOW_COLOR)
+
+    grass.setTwoSided(True)
+    grass.setShader(GRASS_SHADER)
+    grass.setShaderInput("backgroundColor", BACKGROUND_COLOR)
+    grass.setShaderInput("plantColor", PLANT_COLOR)
+
+
+def create_shadow(parent, model, height):
+    """Projiziert das Modell entlang des Lichts flach auf den Boden."""
+    x, y = SHADOW_SLOPE
+    shadow = parent.attachNewNode("shadow")
+    # Nicht ganz flach, sonst waere die Matrix singulaer.
+    shadow.setMat(LMatrix4f(
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        -x, -y, 0.001, 0,
+        x * height, y * height, 0.999 * height - 0.003, 1,
+    ))
+    shadow.setShader(SHADOW_SHADER, 1)
+    shadow.setShaderInput("shadowColor", SHADOW_COLOR)
+    model.instanceTo(shadow)
+    # Mit der fast flachen Matrix haelt Panda3D den Schatten sonst
+    # manchmal faelschlich fuer unsichtbar.
+    shadow.node().setBounds(OmniBoundingVolume())
+    shadow.node().setFinal(True)
+
+
 def create_floor(parent, robot_root, height):
     maker = CardMaker("floor")
     maker.setFrame(-50, 50, -50, 50)
@@ -616,19 +739,8 @@ def create_floor(parent, robot_root, height):
     floor.setShaderInput("blossomColor", BLOSSOM_COLOR)
 
     if FLOOR == "outback":
-        # Derselbe Hund, entlang des Lichts (ROBOT_SHADER) flach auf den
-        # Boden projiziert. Nicht ganz flach, sonst waere die Matrix singulaer.
-        x, y = 0.4 / 0.8, -0.6 / 0.8
-        shadow = parent.attachNewNode("shadow")
-        shadow.setMat(LMatrix4f(
-            1, 0, 0, 0,
-            0, 1, 0, 0,
-            -x, -y, 0.001, 0,
-            x * height, y * height, 0.999 * height - 0.003, 1,
-        ))
-        shadow.setShader(SHADOW_SHADER, 1)
-        shadow.setShaderInput("shadowColor", SHADOW_COLOR)
-        robot_root.instanceTo(shadow)
+        create_shadow(parent, robot_root, height)
+        create_grass(parent, height)
         return floor
 
     # Derselbe Hund noch einmal, am Boden gespiegelt
