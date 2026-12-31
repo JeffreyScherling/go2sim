@@ -1,6 +1,7 @@
 {
   "name": "australia",
-  "description": "Dingo on the red earth of the Australian outback",
+  "description": "Dingo on the red earth of the Australian outback under a light blue sky",
   "dog": "../dog/dingo.json",
-  "floor": "../floor/outback.json"
+  "floor": "../floor/outback.json",
+  "sky": "../sky/australia_sky.json"
 }

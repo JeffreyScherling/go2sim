@@ -28,10 +28,12 @@ Update `STATUS.md` in the same commit when something important changes.
   to a MuJoCo body with a fixed offset computed at start.
 - **The look is made of shaders** (`renderer.py`), without textures or Panda3D lights. All colors and
   pattern values come from `design/`: a file in `sets/` names one in `dog/`, one in `floor/` and optionally
-  one in `sky/`, whose horizon color then replaces the background color of the floor.
+  one in `sky/`, whose horizon color then replaces the background color of the floor
+  (unless the floor has `reflects_sky: false`). Its optional
+  `floor_horizon` replaces `horizon` of the floor, the distance from the robot at which the floor ends.
   `design.py` loads them, and `Design.glsl()` replaces `@path@` in the shader sources with the value, so
   never write such a value into the code as well. `"pattern"` in the JSON selects the shader part
-  (`COAT_PATTERNS`, `FLOOR_PATTERNS`).
+  (`COAT_PATTERNS`, `FLOOR_PATTERNS`, `SKY_PATTERNS`).
 - **Below the translucent floor** lies the shadow (outback: `robot_root` flattened along the light) or the
   reflection (jungle and mirror: a mirrored instance of `robot_root`; the shader input `flip` lights it like
   the original). `update_paw_prints()` passes the paw prints to

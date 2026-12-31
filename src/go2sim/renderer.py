@@ -294,6 +294,7 @@ FLOOR_COMMON = f"""
 
     // Pfotenabdruecke: x, y, Alter (0 bis 1), Staerke
     uniform vec4 pawPrints[PAW_PRINT_COUNT];
+    uniform vec2 robotPosition;
 
     in vec3 worldPosition;
 
@@ -521,15 +522,30 @@ MIRROR = FLOOR_COMMON + """
         vec2 p = worldPosition.xy;
         float dist = length(p3d_ViewMatrixInverse[3].xyz - worldPosition);
 
-        // Das Glas ist vorn getoent und geht hinten in den Raum ueber
+        // Das Glas ist vorn getoent. In der Ferne wird es durchsichtig, so
+        // geht der Boden ohne Kante in den Himmel dahinter ueber.
         float fade = exp(-dist * @fade_to_background_per_meter@);
-        vec3 color = mix(@colors.background@, @colors.glass@, fade);
-        float alpha = @opacity@;
+        float solid = max(fade, 1.0 - smoothstep(4.0, 30.0, dist));
+        vec3 color = mix(@colors.background@, @colors.glass@, fade / solid);
+        float alpha = @opacity@ * solid;
 
         // Licht verblasst mit der Entfernung langsamer als das Glas
-        float line = tiles(p) * pow(fade, 0.25);
+        float line = tiles(p) * pow(fade, 0.25)
+            * (1.0 - smoothstep(12.0, 45.0, dist));
         color = mix(color, @colors.tiles@, line);
         alpha = mix(alpha, 1.0, line);
+
+        // Rund um den Hund endet der sichtbare Boden in der Farbe des
+        // Horizonts, ganz flach gesehen scheint dort der Himmel durch.
+        float ending = smoothstep(@horizon.start@, @horizon.end@,
+            length(p - robotPosition));
+        float up = abs(p3d_ViewMatrixInverse[3].z - worldPosition.z) / dist;
+        color = mix(color, @colors.background@, ending);
+        // Vor dem Rand der Bodenplatte (50 m) ist er ganz durchsichtig.
+        float hidden = smoothstep(0.0, 0.04, up)
+            * (1.0 - smoothstep(8.0, 40.0, dist))
+            * (1.0 - @horizon.reflection@);
+        alpha = mix(alpha, hidden, ending);
 
         // Unter den Pfoten breitet sich ein Lichtring aus
         float steps = 0.0;
@@ -608,7 +624,7 @@ FLOOR_PATTERNS = {"outback": OUTBACK, "jungle": JUNGLE, "mirror": MIRROR}
 
 
 # ------------------------------------------------------------
-# Himmel: Farbverlauf, Sterne und Milchstrasse, bildfuellend hinter allem
+# Himmel: bildfuellend hinter allem, bei Nacht oder am Tag
 # ------------------------------------------------------------
 
 SKY_VERTEX = """
@@ -629,8 +645,11 @@ SKY_VERTEX = """
     }
 """
 
-SKY_FRAGMENT = """
+SKY_COMMON = """
     #version 130
+
+    // Farbe unter dem Horizont, wenn der Boden den Himmel nicht spiegelt (w = 1)
+    uniform vec4 groundColor;
 
     uniform float osg_FrameTime;
 
@@ -658,6 +677,9 @@ SKY_FRAGMENT = """
         );
     }
 
+"""
+
+NIGHT = SKY_COMMON + """
     // Dichte der Milchstrasse: ein Band um den Himmel mit dunklen Wolken
     float milkyWay(vec3 d) {
         float away = dot(d, normalize(@milky_way.axis@)) / @milky_way.width@;
@@ -714,9 +736,430 @@ SKY_FRAGMENT = """
             + 0.4 * stars(d.zxy, @stars.cells.2@, share, pixel)
         );
 
+        if (direction.z < 0.0) {
+            color = mix(color, groundColor.rgb, groundColor.w);
+        }
         fragColor = vec4(color, 1.0);
     }
 """
+
+
+# ------------------------------------------------------------
+# Dschungel am Horizont: Baumkronen in drei Tiefen, davor Palmen
+# ------------------------------------------------------------
+
+# Punkte am Horizont: x Winkel rundum, y Hoehe, beide im Bogenmass.
+# Farben sind vec4 mit der Deckkraft im letzten Wert.
+TREELINE = """
+    const float TURN = 6.2831853;
+
+    float leaves(vec2 p, float size, float seed) {
+        vec3 q = vec3(p / size, seed);
+        return 0.45 * noise(q * 3.0) + 0.33 * noise(q * 8.0)
+            + 0.22 * noise(q * 19.0);
+    }
+
+    // Eine Reihe Baumkronen, die sich ueberlappen
+    vec4 crowns(vec2 p, float size, float seed, float pixel) {
+        float count = floor(TURN / (0.62 * size));
+        float cell = floor(p.x / TURN * count);
+        float leaf = leaves(p, size, seed);
+        float cover = 0.0;
+        float shade = 0.0;
+        float front = 100.0;
+
+        for (int k = -2; k <= 2; k++) {
+            float index = cell + float(k);
+            vec3 h = hash(vec3(mod(index, count), seed, 3.0));
+            float radius = size * mix(0.42, 0.85, h.y);
+            float middle = size * mix(0.25, 1.15, h.z * h.z);
+            vec2 q = vec2(p.x - (index + 0.2 + 0.6 * h.x) / count * TURN,
+                p.y - middle) / radius;
+            q.y *= p.y > middle ? 1.25 : 0.8;
+            float d = length(q) + 0.75 * (leaf - 0.5);
+            float soft = 1.2 * pixel / radius + 0.02;
+            float inside = 1.0 - smoothstep(0.9 - soft, 0.9 + soft, d);
+            cover = max(cover, inside);
+
+            // Niedrige Kronen stehen vorn
+            if (inside > 0.5 && middle < front) {
+                front = middle;
+                shade = (0.25 + 0.75 * smoothstep(-0.7, 0.9, q.y))
+                    * mix(0.7, 1.15, h.x);
+            }
+        }
+
+        // Unterholz bis zum Boden
+        float bush = size * (0.35 + 0.5 * leaf);
+        cover = max(cover, 1.0 - smoothstep(bush - pixel, bush + pixel, p.y));
+        shade = max(shade, 0.18) * smoothstep(0.15, 0.75, leaf) * 1.5;
+        return vec4(mix(@colors.jungle_shadow@, @colors.jungle@, shade), cover);
+    }
+
+    vec4 palms(vec2 p, float size, float seed, float pixel) {
+        float count = floor(TURN / (1.1 * size));
+        float cell = floor(p.x / TURN * count);
+        float cover = 0.0;
+        float shade = 0.4;
+
+        for (int k = -1; k <= 1; k++) {
+            float index = cell + float(k);
+            vec3 h = hash(vec3(mod(index, count), seed, 7.0));
+            if (h.x > @jungle.palms@) {
+                continue;
+            }
+            float top = size * mix(0.95, 1.6, h.y);
+            float foot = (index + 0.3 + 0.4 * h.z) / count * TURN;
+            float lean = size * 0.5 * (h.z - 0.5);
+            float part = clamp(p.y / top, 0.0, 1.0);
+
+            float width = size * mix(0.026, 0.014, part);
+            float trunk = abs(p.x - foot - lean * part * part);
+            cover = max(cover, (1.0 - smoothstep(width - 0.5 * pixel,
+                width + 0.5 * pixel, trunk)) * step(p.y, top));
+
+            // Wedel: Boegen, von denen die Blaetter herabhaengen
+            float reach = size * mix(0.42, 0.58, h.z);
+            vec2 q = (p - vec2(foot + lean, top)) / reach;
+            if (dot(q, q) > 1.5) {
+                continue;
+            }
+            float soft = pixel / reach;
+            for (int j = 0; j < 11; j++) {
+                vec3 vary = hash(vec3(index + 0.5, float(j), seed));
+                float angle = radians(-28.0 + 23.6 * (float(j) + 0.8 * (vary.x - 0.5)));
+                vec2 way = vec2(cos(angle), sin(angle));
+                float along = dot(q, way) / mix(0.75, 1.0, vary.y);
+                if (along < 0.0 || along > 1.0) {
+                    continue;
+                }
+                // Nach aussen haengt der Wedel durch
+                float bend = -mix(0.35, 0.6, vary.z) * way.x * along * along;
+                float off = way.x * q.y - way.y * q.x - bend;
+                float slant = 70.0 * (along - 0.9 * abs(off));
+                float fringe = mix(1.0, 0.5 + 0.5 * sin(slant), 0.7);
+                float wide = 0.17 * pow(along, 0.4) * sqrt(1.0 - along) * fringe + 0.008;
+                float frond = 1.0 - smoothstep(wide - soft, wide + soft, abs(off));
+                shade = mix(shade, (off * way.x > 0.0 ? 0.75 : 0.35)
+                    * mix(0.7, 1.2, vary.y), frond);
+                cover = max(cover, frond);
+            }
+        }
+        return vec4(mix(@colors.jungle_shadow@, @colors.jungle@, shade), cover);
+    }
+
+    vec3 treeline(vec3 sky, vec3 d, float glow, float pixel) {
+        vec2 p = vec2(atan(d.y, d.x) + 0.5 * TURN, d.z / length(d.xy));
+        float size = @jungle.height@;
+        // Je weiter weg, desto mehr Dunst und Gegenlicht der Sonne
+        vec3 air = mix(@colors.horizon@, @colors.sun_edge@, 0.7 * glow);
+
+        for (int layer = 0; layer < 3; layer++) {
+            float near = float(layer) / 2.0;
+            float haze = @jungle.haze@ * (1.0 - 0.75 * near);
+            vec2 q = p - vec2(0.0, 0.35 * size * (1.0 - near));
+            vec4 trees = crowns(q, size * mix(0.36, 0.5, near),
+                11.0 + 5.0 * float(layer), pixel);
+            sky = mix(sky, mix(trees.rgb, air, haze), trees.a);
+
+            if (layer > 0) {
+                vec4 palm = palms(p, size * mix(0.62, 0.85, near),
+                    31.0 + 5.0 * float(layer), pixel);
+                sky = mix(sky, mix(palm.rgb, air, haze), palm.a);
+            }
+        }
+
+        // Bodennebel verbindet die Baeume mit dem Boden
+        return mix(sky, air, 0.85 * exp(-p.y / (@jungle.mist@ * size)));
+    }
+"""
+
+
+# ------------------------------------------------------------
+# Australischer Busch am Horizont: Eukalyptus, Grasbaeume, Gestruepp
+# ------------------------------------------------------------
+
+# Punkte wie in TREELINE
+BUSH = """
+    float segment(vec2 p, vec2 a, vec2 b) {
+        vec2 along = b - a;
+        float t = clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0);
+        return length(p - a - t * along);
+    }
+
+    // Lichte Reihe Eukalyptus mit hellen Staemmen und lockeren Kronen
+    vec4 gumTrees(vec2 p, float size, float seed, float pixel) {
+        float count = floor(TURN / (0.50 * size));
+        float cell = floor(p.x / TURN * count);
+        float leaf = leaves(p, 0.26 * size, seed);
+        float fine = noise(vec3(p / size * 70.0, seed + 3.0));
+        vec4 result = vec4(0.0);
+
+        for (int k = -2; k <= 2; k++) {
+            float index = cell + float(k);
+            float id = mod(index, count);
+            vec3 h = hash(vec3(id, seed, 3.0));
+            if (h.x > @bush.density@) {
+                continue;
+            }
+            // Der Baum ist in q genau 1 hoch
+            float tall = size * mix(0.62, 1.15, h.y);
+            vec2 q = vec2(p.x - (index + 0.2 + 0.6 * h.z) / count * TURN, p.y) / tall;
+            if (abs(q.x) > 0.62 || q.y > 1.15) {
+                continue;
+            }
+            float soft = pixel / tall;
+            float lean = 0.28 * (h.z - 0.5);
+            float bow = lean * q.y * q.y + 0.018 * sin(7.0 * q.y + 20.0 * h.x);
+
+            float wood = (1.0 - smoothstep(-soft, soft,
+                abs(q.x - bow) - mix(0.021, 0.009, q.y))) * step(q.y, 0.72);
+            float side = clamp(0.5 + (q.x - bow) * 24.0, 0.0, 1.0);
+            float crown = 0.0;
+            float light = 0.0;
+
+            for (int j = 0; j < 7; j++) {
+                vec3 v = hash(vec3(id + 0.5, float(j), seed + 9.0));
+                float turn = mod(float(j), 2.0) < 0.5 ? -1.0 : 1.0;
+                float high = 0.50 + 0.070 * float(j) + 0.06 * v.y;
+                vec2 end = vec2(lean * high * high + turn * mix(0.05, 0.30, v.x)
+                    * (1.25 - 0.75 * smoothstep(0.6, 1.0, high)), high);
+                float from = 0.28 + 0.055 * float(j);
+                vec2 start = vec2(lean * from * from, from);
+                wood = max(wood, 1.0 - smoothstep(-soft, soft,
+                    segment(q, start, end) - 0.0065));
+
+                // Lockeres Laubbuendel am Ende des Astes, mit Luecken
+                vec2 e = (q - end) / vec2(mix(0.13, 0.20, v.z), mix(0.065, 0.10, v.x));
+                float dense = 1.0 - dot(e, e) + 2.3 * (leaf - 0.52)
+                    + 1.9 * (fine - 0.5);
+                float inside = smoothstep(0.10, 0.45, dense);
+                light = mix(light, 0.48 + 0.34 * e.y + 0.9 * (fine - 0.35), inside);
+                crown = max(crown, inside);
+            }
+
+            vec3 bark = @colors.bark@ * mix(0.55, 1.05, side);
+            vec3 green = mix(@colors.bush_shadow@, @colors.gum_leaves@,
+                clamp(light, 0.0, 1.0));
+            // Staemme und Aeste scheinen durch das Laub
+            vec3 color = mix(bark, green, crown * (1.0 - 0.25 * wood));
+            float cover = max(wood, crown);
+            result.rgb = mix(result.rgb, color, cover);
+            result.a = max(result.a, cover);
+        }
+        return result;
+    }
+
+    // Grasbaeume: runde Schoepfe aus duennen, steifen Blaettern
+    vec4 grassTrees(vec2 p, float size, float seed, float pixel) {
+        float count = floor(TURN / (0.9 * size));
+        float cell = floor(p.x / TURN * count);
+        vec4 result = vec4(0.0);
+
+        for (int k = -1; k <= 1; k++) {
+            float index = cell + float(k);
+            vec3 h = hash(vec3(mod(index, count), seed, 13.0));
+            if (h.x > 0.6) {
+                continue;
+            }
+            float radius = size * mix(0.45, 0.85, h.y);
+            vec2 q = vec2(p.x - (index + 0.2 + 0.6 * h.z) / count * TURN,
+                p.y - 0.55 * radius) / radius;
+            float d = length(q);
+            float angle = atan(q.x, q.y);
+            float blade = noise(vec3(angle * 34.0, h.y * 50.0, seed));
+            float reach = mix(0.35, 1.15, blade) * mix(1.0, 0.7, abs(angle) / 3.1416);
+            float cover = 1.0 - smoothstep(reach - 0.12, reach + pixel / radius, d);
+            // Unten haengen die trockenen Blaetter
+            float dry = smoothstep(1.3, 2.0, abs(angle));
+            vec3 color = mix(@colors.bush_shadow@, @colors.grass_tree@,
+                (0.25 + 0.85 * blade) * smoothstep(0.0, 0.7, d + 0.2));
+            color = mix(color, 0.6 * @colors.scrub@, 0.7 * dry);
+            result = mix(result, vec4(color, 1.0), cover);
+        }
+        return result;
+    }
+
+    vec3 bushland(vec3 sky, vec3 d, float glow, float pixel) {
+        vec2 p = vec2(atan(d.y, d.x) + 0.5 * TURN, d.z / length(d.xy));
+        float size = @bush.height@;
+        vec3 air = mix(@colors.horizon@, @colors.sun_edge@, 0.7 * glow);
+
+        for (int layer = 0; layer < 3; layer++) {
+            float near = float(layer) / 2.0;
+            float haze = @bush.haze@ * (1.0 - 0.85 * near);
+            float seed = 51.0 + 7.0 * float(layer);
+            vec4 trees = gumTrees(p, size * mix(0.55, 1.0, near), seed, pixel);
+            sky = mix(sky, mix(trees.rgb, air, haze), trees.a);
+
+            // Gestruepp in trockenem Gruen und Strohgelb
+            float low = size * mix(0.20, 0.12, near);
+            float rough = leaves(p, 0.30 * size, seed + 2.0);
+            float edge = low * (0.55 + 1.0 * rough);
+            float cover = 1.0 - smoothstep(edge - pixel, edge + pixel, p.y);
+            vec3 scrub = mix(@colors.bush_shadow@,
+                mix(@colors.gum_leaves@, @colors.scrub@,
+                    noise(vec3(p / size * 5.0, seed))),
+                clamp(0.15 + 1.1 * rough * smoothstep(-0.2, 1.0, p.y / edge)
+                    + 0.3 * noise(vec3(p / size * 60.0, seed)), 0.0, 1.0));
+            sky = mix(sky, mix(scrub, air, haze), cover);
+
+            if (layer > 0) {
+                vec4 tufts = grassTrees(p, size * mix(0.17, 0.27, near),
+                    seed + 4.0, pixel);
+                sky = mix(sky, mix(tufts.rgb, air, haze), tufts.a);
+            }
+        }
+        return sky;
+    }
+"""
+
+
+# ------------------------------------------------------------
+# Uluru (Ayers Rock) am Horizont: Tafelberg mit senkrechten Rinnen
+# ------------------------------------------------------------
+
+ROCK = """
+    // Umriss von links (-1) nach rechts (1), Hoehe 0 bis 1
+    float rockOutline(float x) {
+        float left = smoothstep(-1.0, -0.72, x);
+        float right = 1.0 - smoothstep(0.45, 1.0, x);
+        float top = 0.90 + 0.10 * sin(2.2 * x + 1.9)
+            + 0.07 * (noise(vec3(x * 5.0, 3.0, 5.0)) - 0.5)
+            + 0.025 * (noise(vec3(x * 26.0, 8.0, 5.0)) - 0.5);
+        return pow(left, 0.55) * pow(right, 0.75) * top;
+    }
+
+    vec3 rock(vec3 sky, vec3 d, float glow, float pixel) {
+        float angle = atan(d.y, d.x) - radians(@rock.direction@);
+        // Links im Bild liegt der groessere Winkel
+        float x = -atan(sin(angle), cos(angle)) / @rock.half_width@;
+        if (abs(x) >= 1.0) {
+            return sky;
+        }
+        float y = d.z / length(d.xy) / @rock.height@;
+        float outline = rockOutline(x);
+        float soft = pixel / @rock.height@;
+        float cover = 1.0 - smoothstep(outline - soft, outline + soft, y);
+
+        // Rinnen laufen vom Gipfel herab und werden unten breiter
+        float part = clamp(y / max(outline, 0.01), 0.0, 1.0);
+        float wobble = 0.05 * noise(vec3(x * 9.0, y * 3.0, 2.0));
+        float ribs = 0.6 * noise(vec3((x + wobble) * 24.0, y * 1.3, 11.0))
+            + 0.4 * noise(vec3((x + wobble) * 62.0, y * 2.2, 17.0));
+        float grain = noise(vec3(x * 150.0, y * 45.0, 23.0));
+        float caves = smoothstep(0.66, 0.80, noise(vec3(x * 17.0, y * 7.0, 29.0)))
+            * (1.0 - smoothstep(0.35, 0.7, part));
+
+        // Oben faellt mehr Licht auf den runden Ruecken
+        float light = 0.20 + 0.65 * smoothstep(0.25, 0.75, ribs)
+            + 0.30 * smoothstep(0.65, 1.0, part) + 0.14 * (grain - 0.5);
+        light *= 1.0 - 0.55 * caves;
+        vec3 color = mix(@colors.rock_shadow@, @colors.rock@, clamp(light, 0.0, 1.0));
+
+        vec3 air = mix(@colors.horizon@, @colors.sun_edge@, 0.7 * glow);
+        color = mix(color, air, @rock.haze@);
+        return mix(sky, color, cover);
+    }
+"""
+
+
+DAY = SKY_COMMON + TREELINE + BUSH + ROCK + """
+    uniform mat4 p3d_ViewMatrixInverse;
+    uniform float floorHeight;
+
+    // Weiche Wolken auf einer gedachten Decke, die langsam ziehen
+    float clouds(vec3 d, float coverage) {
+        vec3 q = vec3(d.xy / (d.z + 0.12) * @clouds.frequency@,
+            0.02 * osg_FrameTime);
+        q.x += @clouds.speed@ * osg_FrameTime;
+        float v = 0.52 * noise(q) + 0.27 * noise(q * 2.1 + 9.0)
+            + 0.14 * noise(q * 4.3 + 21.0) + 0.07 * noise(q * 8.9 + 37.0);
+        float limit = 1.0 - coverage;
+        return smoothstep(limit, limit + 0.30, v);
+    }
+
+    void main() {
+        vec3 d = normalize(direction);
+        // Unter dem Horizont gespiegelt, siehe NIGHT
+        float height = d.z;
+        // Wolken spiegeln sich nur im entfernten Boden
+        float away_floor = (p3d_ViewMatrixInverse[3].z - floorHeight)
+            / max(-height, 0.0001);
+        bool below = height < 0.0;
+        float visible = below ? @clouds.reflected@ * smoothstep(
+            @clouds.reflected_from@, @clouds.reflected_to@, away_floor) : 1.0;
+        float haze = below ? 0.12 : 0.30;
+        d.z = abs(d.z);
+
+        // Weicher Streifen statt einer Linie am Horizont
+        vec3 color = mix(@colors.horizon@, @colors.zenith@, pow(d.z, @gradient@)
+            * smoothstep(0.0, max(@horizon_softness@, 0.0001), d.z));
+        // Sonne hinter den Wolken: Der weiche Rand geht in einen Lichtschein
+        // ueber, der den Himmel einfaerbt.
+        float angle = acos(clamp(dot(d, normalize(@sun.direction@)), -1.0, 1.0));
+        float edge = @sun.softness@ + 1.5 * fwidth(angle) + 0.0005;
+        float disc = 1.0 - smoothstep(@sun.radius@ - edge, @sun.radius@ + edge, angle);
+        float away = max(angle - @sun.radius@, 0.0) / @sun.halo_width@;
+        float halo = @sun.halo@ * (0.6 * exp(-2.5 * away) + 0.4 * exp(-0.7 * away));
+        // Am Horizont faerbt der Schein auch den Boden, sonst gaebe es dort
+        // eine Kante. Weiter vorn gilt die eingestellte Spiegelung.
+        float sun = @sun.strength@ * mix(@sun.reflected@, 1.0,
+            smoothstep(-@sun.horizon_blend@, 0.0, height));
+        color = mix(color, @colors.sun_edge@, sun * halo);
+        // Farbverlauf von der Mitte zum Rand
+        vec3 face = mix(@colors.sun@, @colors.sun_edge@,
+            smoothstep(0.45, 1.1, angle / @sun.radius@));
+        color = mix(color, face, sun * disc);
+
+        // Zum Horizont hin verschwinden die Wolken im Dunst
+        float cloud = @clouds.strength@ * clouds(d, @clouds.coverage@)
+            * smoothstep(below ? 0.0 : 0.02, haze, d.z);
+        // Vor der Sonne ziehen zusaetzliche Wolken vorbei
+        float near = angle / @sun.clouds.width@;
+        cloud = max(cloud, @sun.strength@ * @sun.clouds.strength@
+            * exp(-near * near) * smoothstep(0.02, 0.10, d.z)
+            * clouds(d, @sun.clouds.coverage@));
+        // Die Sonne faerbt sie ein und scheint durch sie hindurch
+        vec3 lit = mix(@colors.clouds@, @colors.sun_edge@,
+            clamp(sun * halo * 0.7, 0.0, 1.0));
+        cloud *= 1.0 - @sun.clouds.translucency@ * sun * disc;
+        color = mix(color, lit, visible * cloud);
+
+        float reflected = below ? @jungle.reflected@ * smoothstep(
+            @clouds.reflected_from@, @clouds.reflected_to@, away_floor) : 1.0;
+        float pixel = 0.7 * length(fwidth(direction / length(direction)));
+        if (@rock.strength@ * reflected > 0.0 && d.z < 1.2 * @rock.height@) {
+            color = mix(color, rock(color, d, @sun.strength@ * halo, pixel),
+                @rock.strength@ * reflected);
+        }
+        if (@jungle.strength@ * reflected > 0.0 && d.z < 2.0 * @jungle.height@) {
+            color = mix(color, treeline(color, d, @sun.strength@ * halo, pixel),
+                @jungle.strength@ * reflected);
+        }
+
+        if (@bush.strength@ * reflected > 0.0 && d.z < 1.3 * @bush.height@) {
+            color = mix(color, bushland(color, d, @sun.strength@ * halo, pixel),
+                @bush.strength@ * reflected);
+        }
+
+        if (direction.z < 0.0) {
+            color = mix(color, groundColor.rgb, groundColor.w);
+        }
+
+        // Schatten unter den Baeumen, er faellt auch auf den Boden davor
+        float reach = @jungle.height@
+            * (below ? @jungle.shadow.floor@ : @jungle.shadow.trees@);
+        float dark = d.z / reach;
+        color = mix(color, @colors.jungle_shadow@,
+            @jungle.strength@ * @jungle.shadow.strength@ * exp(-dark * dark));
+
+        fragColor = vec4(color, 1.0);
+    }
+"""
+
+# Arten des Himmels, "pattern" in design/sky/
+SKY_PATTERNS = {"night": NIGHT, "day": DAY}
 
 
 def make_shader(design, vertex, fragment):
@@ -924,12 +1367,18 @@ def create_shadow(parent, model, height, design):
     shadow.node().setFinal(True)
 
 
-def create_sky(parent, design):
+def create_sky(parent, height, design, floor):
     maker = CardMaker("sky")
     maker.setFrame(-1, 1, -1, 1)
 
     sky = parent.attachNewNode(maker.generate())
-    sky.setShader(make_shader(design, SKY_VERTEX, SKY_FRAGMENT))
+    sky.setShader(make_shader(
+        design, SKY_VERTEX, choose_pattern(design, SKY_PATTERNS)
+    ))
+    sky.setShaderInput("floorHeight", float(height))
+    sky.setShaderInput("groundColor", (
+        *floor["colors.background"], 0.0 if floor["reflects_sky"] else 1.0,
+    ))
     # Zuerst gezeichnet, alles andere liegt davor
     sky.setBin("background", 0)
     sky.setDepthTest(False)
@@ -1035,6 +1484,8 @@ class RendererMixin:
             x, y = self.data.geom_xpos[geom_id][:2]
             self.paw_prints[self.paw_print_index[leg]] = (x, y, 0.0, 1.0)
 
+        x, y = self.data.xpos[self.root_body_id][:2]
+        self.floor.setShaderInput("robotPosition", (float(x), float(y)))
         self.floor.setShaderInput(
             "pawPrints",
             PTA_LVecBase4f(

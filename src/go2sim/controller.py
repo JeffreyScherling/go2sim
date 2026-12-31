@@ -380,7 +380,9 @@ class Go2Simulation(
         self.render.setAntialias(AntialiasAttrib.MMultisample)
 
         if self.sky_design is not None:
-            create_sky(self.render, self.sky_design)
+            create_sky(
+                self.render, FLOOR_Z, self.sky_design, self.floor_design
+            )
 
         self.floor = create_floor(
             self.render,

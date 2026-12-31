@@ -2,6 +2,7 @@
   "name": "mirror",
   "description": "Smooth mirror in a bright room that reflects the robot, with yellow rings under the paws",
   "pattern": "mirror",
+  "reflects_sky": true,
   "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds",
   "colors": {
     "background": [
@@ -42,5 +43,10 @@
     "halo_width": 0.03
   },
   "fade_to_background_per_meter": 0.1,
-  "opacity": 0.32
+  "opacity": 0.32,
+  "horizon": {
+    "start": 40.0,
+    "end": 60.0,
+    "reflection": 0.0
+  }
 }

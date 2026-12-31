@@ -1,5 +1,5 @@
 # Status
-2026_12_30 cb44af2
+2026_12_30 354dc44
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -37,12 +37,17 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   more weight. Moving it further forward kept the rear paws from reaching under the body.
 - The look comes from the design sets in `design/sets/`, each a coat, a floor and optionally a sky (since 2026-12-31). The JSON
   files are the only place for colors and patterns. `australia` (default): dingo on red outback earth with
-  stones, grass, shadows and paw prints. `djungle`: blue-green striped robot on a glowing forest floor,
+  stones, grass, shadows and paw prints, under the sky of `light_lab`
+  with Uluru (Ayers Rock) and, instead of the jungle, open bushland with eucalyptus and grass trees
+  at the horizon (`australia_sky`). `djungle`: blue-green striped robot on a glowing forest floor,
   inspired by the film Avatar. `djungle_dark`: the same with a dark robot and bright stripes.
   `psychedelic_mirror`: the dark robot on a mirror. `lab`: the same on mirror tiles with white neon lines.
   `dark_lab`: like `lab`, with a black and gray robot with neon yellow lines
   under a night sky with stars and a faint Milky Way.
   `army_lab`: like `dark_lab`, with large yellow patches instead of the glowing lines.
+  `light_lab`: like `army_lab`, under a light blue sky with a yellow sun behind
+  thin clouds and a jungle at the horizon, both reflected in the distant floor. The jungle is only painted
+  on the sky, so the robot never reaches it.
   The grass is only visual, without physics.
 - The rubber of the paws is about 1.8 times stiffer than the MuJoCo default (since 2026-12-31): it sinks
   in up to 22 mm instead of 28 mm in the gallop, which costs about 8 % speed.

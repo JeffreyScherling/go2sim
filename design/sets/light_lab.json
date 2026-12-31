@@ -1,0 +1,7 @@
+{
+  "name": "light_lab",
+  "description": "Black and gray dog with large yellow patches on mirror tiles under a light blue sky",
+  "dog": "../dog/army_frog.json",
+  "floor": "../floor/lab.json",
+  "sky": "../sky/blue_sky.json"
+}

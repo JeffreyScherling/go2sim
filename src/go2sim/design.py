@@ -67,8 +67,11 @@ def load_set(name):
     dog, floor = part("dog"), part("floor")
     sky = part("sky") if "sky" in design_set.values else None
 
-    if sky is not None:
+    if sky is not None and floor["reflects_sky"]:
         # Der Boden geht in der Ferne in den Himmel ueber.
         floor.values["colors"]["background"] = sky["colors.horizon"]
+        # Ein Himmel kann den Horizont naeher heranholen.
+        if "floor_horizon" in sky.values:
+            floor.values["horizon"] = sky["floor_horizon"]
 
     return dog, floor, sky

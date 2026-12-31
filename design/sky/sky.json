@@ -1,0 +1,135 @@
+{
+  "name": "sky",
+  "description": "Light blue sky with soft white clouds",
+  "pattern": "day",
+  "units": "colors: RGB from 0 to 1; frequency: noise cells per unit of the cloud ceiling; speed: noise cells per second; sun: radius, softness and halo_width in radians, direction x, y, z (z up); reflected_from, reflected_to: meters from the camera; jungle: height in radians above the horizon; rock: direction in degrees, half_width and height in radians; bush: height in radians",
+  "colors": {
+    "horizon": [
+      0.74,
+      0.86,
+      0.95
+    ],
+    "zenith": [
+      0.3,
+      0.58,
+      0.88
+    ],
+    "clouds": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "sun": [
+      1.0,
+      0.8,
+      0.02
+    ],
+    "sun_edge": [
+      1.0,
+      0.9,
+      0.5
+    ],
+    "jungle": [
+      0.2,
+      0.36,
+      0.1
+    ],
+    "jungle_shadow": [
+      0.015,
+      0.05,
+      0.025
+    ],
+    "rock": [
+      0.86,
+      0.36,
+      0.15
+    ],
+    "rock_shadow": [
+      0.3,
+      0.09,
+      0.06
+    ],
+    "gum_leaves": [
+      0.55,
+      0.58,
+      0.31
+    ],
+    "bush_shadow": [
+      0.09,
+      0.12,
+      0.06
+    ],
+    "bark": [
+      0.8,
+      0.73,
+      0.64
+    ],
+    "scrub": [
+      0.58,
+      0.5,
+      0.27
+    ],
+    "grass_tree": [
+      0.44,
+      0.6,
+      0.18
+    ]
+  },
+  "gradient": 0.6,
+  "horizon_softness": 0.0,
+  "clouds": {
+    "strength": 0.75,
+    "coverage": 0.5,
+    "frequency": 1.3,
+    "speed": 0.02,
+    "reflected": 0.0,
+    "reflected_from": 5.0,
+    "reflected_to": 14.0
+  },
+  "sun": {
+    "strength": 0.0,
+    "direction": [
+      -0.34,
+      0.94,
+      0.16
+    ],
+    "radius": 0.045,
+    "halo": 0.75,
+    "halo_width": 0.13,
+    "reflected": 0.0,
+    "softness": 0.016,
+    "clouds": {
+      "strength": 0.9,
+      "coverage": 0.7,
+      "width": 0.22,
+      "translucency": 0.25
+    },
+    "horizon_blend": 0.09
+  },
+  "jungle": {
+    "strength": 0.0,
+    "height": 0.085,
+    "haze": 0.62,
+    "mist": 0.05,
+    "palms": 0.32,
+    "reflected": 0.7,
+    "shadow": {
+      "strength": 0.85,
+      "trees": 0.056,
+      "floor": 0.088
+    }
+  },
+  "rock": {
+    "strength": 0.0,
+    "direction": 128.0,
+    "half_width": 0.25,
+    "height": 0.145,
+    "haze": 0.16
+  },
+  "bush": {
+    "strength": 0.0,
+    "height": 0.12,
+    "density": 0.62,
+    "haze": 0.45
+  }
+}

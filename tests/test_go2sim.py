@@ -18,6 +18,7 @@ needs_model = pytest.mark.skipif(
 )
 
 STAND_HEIGHT = 0.295
+SKY_DIR = design.SETS_DIR.parent / "sky"
 
 
 class Driver:
@@ -429,8 +430,15 @@ def test_design_set_has_all_values(name):
         assert len(dog[f"colors.{color}"]) == 3
     assert floor["paw_prints.duration"] > 0
     if sky is not None:
-        assert "@" not in sky.glsl(renderer.SKY_FRAGMENT)
-        assert floor["colors.background"] == sky["colors.horizon"]
+        same = floor["colors.background"] == sky["colors.horizon"]
+        assert same == floor["reflects_sky"]
+
+
+@pytest.mark.parametrize("path", sorted(SKY_DIR.glob("*.json")), ids=lambda p: p.stem)
+def test_sky_has_all_values(path):
+    """Also covers skies that no set uses yet."""
+    sky = design.Design(path)
+    assert "@" not in sky.glsl(renderer.choose_pattern(sky, renderer.SKY_PATTERNS))
 
 
 def test_unknown_design_set_names_the_available_ones():
