@@ -1,5 +1,5 @@
 # Status
-2026_12_30 354dc44
+2026_12_30 fccde54
 
 As of 2026-12-31. Measured without a window, in a copy of the project.
 
@@ -8,10 +8,10 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
 - Physics with MuJoCo: gravity, joint dynamics, ground contact, friction.
 - Walk, trot, gallop (bound), jump, lying down and standing up run without falling
   (10 s per gait and direction, 5 s for a jump).
-- Forward speed: walk 0.24 m/s, trot 0.36 m/s, gallop 0.80 m/s.
-- The gallop did not fall in 100 runs of 12 s with random motion at the start (half of them with a side
-  push of 100 N for 0.1 s), nor in 100 changes to standing, turning, jumping or lying down.
-- Jump distance matches the plan: 0.28 m for 0.3 m, 0.25 m for 0.25 m.
+- Forward speed: walk 0.19 m/s, trot 0.34 m/s, gallop 0.76 m/s.
+- The gallop did not fall in 90 runs of 12 s with random motion at the start (half of them with a side
+  push of 100 N for 0.1 s), nor in 80 changes to standing, turning, jumping or lying down.
+- Jump distance matches the plan: 0.28 m for 0.3 m, 0.24 m for 0.25 m.
 - Automated tests cover gaits, lying down, standing up, jump, trajectory generation and design sets.
 - The simulation step without rendering runs about 13 times faster than real time.
 
@@ -51,6 +51,10 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
   The grass is only visual, without physics.
 - The rubber of the paws is about 1.8 times stiffer than the MuJoCo default (since 2026-12-31): it sinks
   in up to 22 mm instead of 28 mm in the gallop, which costs about 8 % speed.
+- The paws grip better through a more accurate contact model (elliptic friction cone, `impratio` 3), not
+  through a higher friction coefficient (since 2026-12-31): raising it made the soft contacts creep more
+  and the gallop fall. The paws slip 30 % less in the walk, 40 % in the trot and 70 % in the gallop.
+  The walk and the start of the gallop were retuned for it; the walk is 20 % slower.
 - No external support force on the trunk (removed on 2026-12-30): all motions are stable without it,
   and the trot is faster.
 
@@ -58,7 +62,7 @@ As of 2026-12-31. Measured without a window, in a copy of the project.
 
 - The knee of the Go2 always stays bent by at least 48°, so the front legs cannot land fully straight.
 - Without the downloaded `go2_description/`, the program stops with a `FileNotFoundError`.
-- Jumps beyond the default range miss the planned distance: 0.14 m for 0.1 m, 0.34 m for 0.4 m,
-  0.40 m for 0.5 m.
+- Jumps beyond the default range miss the planned distance: 0.12 m for 0.1 m, 0.34 m for 0.4 m,
+  0.42 m for 0.5 m.
 - Paths are relative to the source folder, so the program only runs from the project, not as an
   installed wheel.

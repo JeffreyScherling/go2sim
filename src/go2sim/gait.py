@@ -708,7 +708,8 @@ class GaitMixin:
             )
 
             turn = clamp(
-                WALK_HEADING_KP * error,
+                (WALK_HEADING_KP if step_walking else HEADING_KP)
+                * error,
                 -0.4,
                 0.4,
             )
@@ -746,7 +747,8 @@ class GaitMixin:
                     z = 0.0
 
                 stride = clamp(
-                    forward + (turn if left else -turn),
+                    forward
+                    + WALK_TURN_FACTOR * (turn if left else -turn),
                     -1.4,
                     1.4,
                 )

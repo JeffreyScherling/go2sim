@@ -28,6 +28,13 @@ RUBBER_FRICTION = "1.16 0.005 0.0001"
 # 0.02. Haerter macht den Galopp langsamer, bei 0.007 stuerzt er.
 RUBBER_SOLREF = "0.015 1"
 
+# Haftung: MuJoCos Kontakte sind weich, deshalb kriechen die Pfoten
+# auch unterhalb der Haftgrenze. Mit den Standardwerten (pyramidal, 1)
+# rutschen sie 1.4- bis 3-mal so weit, und ein hoeherer Reibwert
+# verstaerkt das noch.
+FRICTION_CONE = "elliptic"
+FRICTION_IMPRATIO = "3"
+
 COM_FORWARD_SHIFT = 0.0
 
 CAMERA_X = 1.8
@@ -167,6 +174,7 @@ GAIT_HEIGHT = 0.297
 GAIT_DELTA = -0.35
 GAIT_X0 = -0.035
 GAIT_TURN_FACTOR = 0.8
+HEADING_KP = 1.5  # Kurs halten bei Trab und Galopp
 
 
 # ------------------------------------------------------------
@@ -179,10 +187,11 @@ WALK_STEP_X = 0.1
 WALK_STEP_Z = 0.08
 WALK_X0 = -0.038
 WALK_SWAY_X = 0.003
-WALK_SWAY_Y = 0.032
-WALK_SWAY_LEAD = 0.198
+WALK_SWAY_Y = 0.026
+WALK_SWAY_LEAD = 0.15
 WALK_KP = 80.0
-WALK_HEADING_KP = 1.5
+WALK_HEADING_KP = 3.0
+WALK_TURN_FACTOR = 0.75
 
 WALK_ORDER = {
     "RL": 0.0,
@@ -254,9 +263,9 @@ GALLOP_PAUSE_DURATION = 0.5
 GALLOP_PAUSE_TILT = 0.1
 
 # Dauer des Uebergangs vom Stand in den Galopp (s). Ist sie
-# kuerzer, setzen die Vorderpfoten im ersten Sprung zu frueh auf
-# und stossen den Hund zurueck; bei 0.7 s stuerzt er.
-GALLOP_BLEND_DURATION = 0.5
+# laenger, baeumt sich der Hund beim ersten Sprung auf, weil die
+# Hinterpfoten greifen: vereinzelt ab 0.2 s, ab 0.6 s stuerzt er.
+GALLOP_BLEND_DURATION = 0.1
 
 # Der Galopp endet erst, wenn der Hund auf allen Pfoten
 # eingefedert ist. Beim Bremsen im Flug kann er stuerzen, beim
@@ -488,6 +497,12 @@ def create_mjcf():
             "condim": "3",
         },
     )
+
+    option = mjcf_root.find("option")
+    if option is None:
+        option = ET.SubElement(mjcf_root, "option")
+    option.set("cone", FRICTION_CONE)
+    option.set("impratio", FRICTION_IMPRATIO)
 
     foot_count = 0
 

@@ -4,6 +4,7 @@ import json
 import math
 import sys
 
+import mujoco
 import numpy as np
 import pytest
 from panda3d.core import loadPrcFileData
@@ -130,6 +131,27 @@ def test_gait_turns(standing, gait, key, sign):
     assert sign * result["turn"] > 30
     assert result["tilt"] < 15
     assert result["height"] > 0.25
+
+
+@needs_model
+def test_paws_grip_the_ground(standing):
+    """The soft contacts of MuJoCo let the paws creep; keep that small."""
+    sim = standing.sim
+    standing.mode("Trab")
+    sim.set_key("forward", True)
+    standing.run(1)
+
+    dt = sim.model.opt.timestep
+    jacobian = np.zeros((3, sim.model.nv))
+    slip = 0.0
+    for _ in range(round(3 / dt)):
+        sim.simulation_step(dt)
+        for contact in sim.data.contact:
+            body = sim.model.geom_bodyid[contact.geom].max()
+            mujoco.mj_jac(sim.model, sim.data, jacobian, None, contact.pos, body)
+            slip += np.linalg.norm((jacobian @ sim.data.qvel)[:2]) * dt
+
+    assert slip / 4 / 3 < 0.06  # m/s per paw
 
 
 @needs_model
