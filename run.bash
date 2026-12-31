@@ -16,5 +16,7 @@ uv run go2jump --distance 0.3   # andere Weite
 #uv run go2sim --set psychedelic_mirror
 #uv run go2sim --set lab
 #uv run go2sim --set dark_lab
-uv run go2sim --set army_lab
+#uv run go2sim --set army_lab
+#uv run go2sim --set light_lab
+uv run go2sim
 
