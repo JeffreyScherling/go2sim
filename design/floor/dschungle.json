@@ -1,0 +1,99 @@
+{
+  "name": "dschungle",
+  "description": "Dark forest floor with glowing veins, blossoms and paw prints, inspired by the film Avatar",
+  "source": "src/go2sim/renderer.py: color constants and FLOOR_SHADER",
+  "units": "colors: RGB from 0 to 1; lengths: meters; times: seconds; frequencies: noise cells per meter",
+  "colors": {
+    "background": [
+      0.075,
+      0.135,
+      0.19
+    ],
+    "floor": [
+      0.045,
+      0.105,
+      0.12
+    ],
+    "veins_and_paw_prints": [
+      0.62,
+      0.36,
+      0.95
+    ],
+    "blossoms": [
+      0.1,
+      0.78,
+      0.85
+    ]
+  },
+  "moss": {
+    "frequency": 3.0,
+    "fine_frequency": 60.0,
+    "base": 0.45,
+    "contrast": 1.0,
+    "fine_contrast": 0.35
+  },
+  "veins": {
+    "large": {
+      "brightness": 0.5,
+      "frequency": 1.1,
+      "width": 0.008
+    },
+    "small": {
+      "brightness": 0.22,
+      "frequency": 3.1,
+      "width": 0.012
+    },
+    "width_unit": "noise value, not meters",
+    "halo": 0.22,
+    "light_wave": {
+      "base": 0.65,
+      "amplitude": 0.35,
+      "speed": 0.9,
+      "wave_number_x": 1.5,
+      "distortion": 6.0,
+      "distortion_frequency": 0.7
+    }
+  },
+  "blossoms": {
+    "large": {
+      "brightness": 0.85,
+      "cell_size": 0.55,
+      "share_in_blossom_color": 0.6
+    },
+    "small": {
+      "brightness": 0.6,
+      "cell_size": 0.21,
+      "color": "random mix of veins and blossoms"
+    },
+    "share_of_cells": 0.55,
+    "radius_per_cell_size": [
+      0.02,
+      0.06
+    ],
+    "pulse": {
+      "base": 0.7,
+      "amplitude": 0.3,
+      "angular_speed": [
+        1.05,
+        1.6
+      ]
+    }
+  },
+  "paw_prints": {
+    "count": 24,
+    "duration": 2.5,
+    "spot": {
+      "base": 0.4,
+      "moss_share": 0.9,
+      "falloff_m2": 0.0035
+    },
+    "ring": {
+      "brightness": 0.45,
+      "start_radius": 0.04,
+      "end_radius": 0.34,
+      "falloff_m2": 0.0004
+    }
+  },
+  "fade_to_background_per_meter": 0.1,
+  "opacity": 0.85
+}
